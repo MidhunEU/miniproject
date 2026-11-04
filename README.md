@@ -89,9 +89,9 @@ One routed result per variant on xc7z020clg400-1 at 20 ns target (50 MHz).
 Readings:
 
 - **SAIF power is flat across the knobs.** 0.184-0.190 W, a 3% spread, even
-  though the knobs move DSP, BRAM, and Fmax. The DSP48 tile and a half BRAM
-  are 1 of 220 and 1 of 140 of the available resources; on a device this idle,
-  swapping them for LUTs changes neither supply scale nor leakage.
+  though the knobs move DSP, BRAM, and Fmax. The DSP48s and the half BRAM
+  tile are 4 of 220 and 0.5 of 140 of the available resources; on a device
+  this idle, swapping them for LUTs changes neither supply scale nor leakage.
 - **The vectorless estimate is 20% high.** 0.221-0.227 W vs 0.184-0.190 W
   SAIF. It assumes generic toggle rates and no activity shape, which for a
   22%-utilized fabric over-reports dynamic power. It is still useful as a
@@ -101,9 +101,15 @@ Readings:
   and the highest Fmax; V1 uses 4% fewer LUTs and no multiplier logic. The
   smallest, the fastest, and the lowest-energy variants are not the same one.
 - **The memory knob is the weaker of the two.** Moving the zeta ROM to
-  distributed RAM (V1 -> V3, V2 -> V4) costs 1.5 uJ of energy for V1 (half
-  the BRAM tile) and essentially nothing for V2, but drops Fmax by 3-8 MHz
-  because the 128 x 12 ROM leaks into the coefficient-register routing.
+  distributed RAM (V1 -> V3, V2 -> V4) costs +0.18 uJ and +0.33 uJ of SAIF
+  energy respectively, and drops Fmax by 2.9 and 8.2 MHz. The BRAM tile it
+  frees is 0.5 of 140, against 4 of 220 DSPs in the multiplier knob, so the
+  memory knob buys very little and costs measurable timing.
+- **The multiplier knob trades LUTs for energy and speed.** Switching the
+  multiplier from LUT to DSP48 (V2 -> V1, V4 -> V3) removes 494 and 377 LUTs
+  (4.0% and 3.1% of V2's 12,240), but costs +0.18 uJ and +0.03 uJ of SAIF
+  energy and 1.5-6.8 MHz of Fmax. On a part this idle, spending a DSP48 to
+  save LUTs does not pay for itself in energy.
 - All four variants meet the 50 MHz constraint with 3.98-6.12 ns of slack.
 
 ## Reducer comparison
