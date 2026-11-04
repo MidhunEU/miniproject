@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Tue Oct 13 15:54:51 2026
-| Host             : Pasokon running 64-bit Pop!_OS 24.04 LTS
-| Command          : report_power -file results/power_vectorless_V2_lut_bram.txt
+| Date             : Wed Nov  4 13:55:52 2026
+| Host         : <host> running 64-bit Linux
+| Command          : report_power -file <repo>/synth/results/V2/power_saif.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed
@@ -29,20 +29,20 @@ Table of Contents
 1. Summary
 ----------
 
-+--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.222        |
-| Design Power Budget (W)  | Unspecified* |
-| Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.116        |
-| Device Static (W)        | 0.106        |
-| Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 82.4         |
-| Junction Temperature (C) | 27.6         |
-| Confidence Level         | Low          |
-| Setting File             | ---          |
-| Simulation Activity File | ---          |
-| Design Nets Matched      | NA           |
-+--------------------------+--------------+
++--------------------------+--------------------------------------+
+| Total On-Chip Power (W)  | 0.185                                |
+| Design Power Budget (W)  | Unspecified*                         |
+| Power Budget Margin (W)  | NA                                   |
+| Dynamic (W)              | 0.080                                |
+| Device Static (W)        | 0.106                                |
+| Effective TJA (C/W)      | 11.5                                 |
+| Max Ambient (C)          | 82.9                                 |
+| Junction Temperature (C) | 27.1                                 |
+| Confidence Level         | High                                 |
+| Setting File             | ---                                  |
+| Simulation Activity File | /tmp/opencode/ts_final/v2run/V2.saif |
+| Design Nets Matched      | 40%   (8283/20457)                   |
++--------------------------+--------------------------------------+
 * Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
 
 
@@ -52,18 +52,18 @@ Table of Contents
 +----------------+-----------+----------+-----------+-----------------+
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
-| Clocks         |     0.018 |        3 |       --- |             --- |
-| Slice Logic    |     0.039 |    19872 |       --- |             --- |
-|   LUT as Logic |     0.036 |    12161 |     53200 |           22.86 |
-|   F7/F8 Muxes  |     0.001 |     3060 |     53200 |            5.75 |
-|   Register     |    <0.001 |     3509 |    106400 |            3.30 |
+| Clocks         |     0.017 |        3 |       --- |             --- |
+| Slice Logic    |     0.025 |    19872 |       --- |             --- |
+|   LUT as Logic |     0.023 |    12159 |     53200 |           22.86 |
+|   F7/F8 Muxes  |    <0.001 |     3060 |     53200 |            5.75 |
 |   CARRY4       |    <0.001 |      170 |     13300 |            1.28 |
+|   Register     |    <0.001 |     3509 |    106400 |            3.30 |
 |   Others       |     0.000 |       12 |       --- |             --- |
-| Signals        |     0.051 |    10320 |       --- |             --- |
+| Signals        |     0.036 |    10321 |       --- |             --- |
 | Block RAM      |    <0.001 |      0.5 |       140 |            0.36 |
-| I/O            |     0.009 |       58 |       125 |           46.40 |
+| I/O            |     0.002 |       58 |       125 |           46.40 |
 | Static Power   |     0.106 |          |           |                 |
-| Total          |     0.222 |          |           |                 |
+| Total          |     0.185 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -73,11 +73,11 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.115 |       0.107 |      0.008 |       NA    | Unspecified | NA         |
-| Vccaux    |       1.800 |     0.011 |       0.001 |      0.011 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.086 |       0.078 |      0.008 |       NA    | Unspecified | NA         |
+| Vccaux    |       1.800 |     0.011 |       0.000 |      0.010 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
-| Vcco18    |       1.800 |     0.005 |       0.004 |      0.001 |       NA    | Unspecified | NA         |
+| Vcco18    |       1.800 |     0.002 |       0.001 |      0.001 |       NA    | Unspecified | NA         |
 | Vcco15    |       1.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco135   |       1.350 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco12    |       1.200 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -99,17 +99,17 @@ Table of Contents
 1.3 Confidence Level
 --------------------
 
-+-----------------------------+------------+--------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
-| User Input Data             | Confidence | Details                                                | Action                                                                                                     |
-+-----------------------------+------------+--------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
-| Design implementation state | High       | Design is routed                                       |                                                                                                            |
-| Clock nodes activity        | High       | User specified more than 95% of clocks                 |                                                                                                            |
-| I/O nodes activity          | Low        | More than 75% of inputs are missing user specification | Provide missing input activity with simulation results or by editing the "By Resource Type -> I/Os" view   |
-| Internal nodes activity     | Medium     | User specified less than 25% of internal nodes         | Provide missing internal nodes activity with simulation results or by editing the "By Resource Type" views |
-| Device models               | High       | Device models are Production                           |                                                                                                            |
-|                             |            |                                                        |                                                                                                            |
-| Overall confidence level    | Low        |                                                        |                                                                                                            |
-+-----------------------------+------------+--------------------------------------------------------+------------------------------------------------------------------------------------------------------------+
++-----------------------------+------------+------------------------------------------------+--------+
+| User Input Data             | Confidence | Details                                        | Action |
++-----------------------------+------------+------------------------------------------------+--------+
+| Design implementation state | High       | Design is routed                               |        |
+| Clock nodes activity        | High       | User specified more than 95% of clocks         |        |
+| I/O nodes activity          | High       | User specified more than 95% of inputs         |        |
+| Internal nodes activity     | High       | User specified more than 25% of internal nodes |        |
+| Device models               | High       | Device models are Production                   |        |
+|                             |            |                                                |        |
+| Overall confidence level    | High       |                                                |        |
++-----------------------------+------------+------------------------------------------------+--------+
 
 
 2. Settings
@@ -149,12 +149,10 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.116 |
-|   u_bf            |     0.051 |
-|     u_mul         |     0.051 |
+| ntt_top           |     0.080 |
+|   u_bf            |     0.039 |
+|     u_mul         |     0.039 |
 |       g_lut.u_red |     0.002 |
-|   u_sc            |     0.004 |
-|     g_lut.u_red   |     0.002 |
 +-------------------+-----------+
 
 

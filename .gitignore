@@ -1,6 +1,8 @@
 # Vivado droppings - regenerate via documented flows, never commit
 .Xil/
 *.jou
+*.backup.jou
+*.backup.log
 *.log
 *.str
 *.pb

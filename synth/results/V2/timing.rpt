@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 ---------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date         : Sun Oct 18 12:43:12 2026
-| Host         : Pasokon running 64-bit Pop!_OS 24.04 LTS
-| Command      : report_timing_summary -file ./results/V2/timing.rpt -max_paths 3
+| Date         : Wed Nov  4 14:55:55 2026
+| Host         : <host> running 64-bit Linux
+| Command      : report_timing_summary -file <repo>/synth/results/V2/timing.rpt -max_paths 3
 | Design       : ntt_top
 | Device       : 7z020-clg400
 | Speed File   : -1  PRODUCTION 1.12 2019-11-22
@@ -138,7 +138,7 @@ Table of Contents
 
     WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
     -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-      6.129        0.000                      0                 3689        0.133        0.000                      0                 3689        9.500        0.000                       0                  3511  
+      6.124        0.000                      0                 3664        0.027        0.000                      0                 3664        9.500        0.000                       0                  3486  
 
 
 All user specified timing constraints are met.
@@ -161,7 +161,7 @@ clk    {0.000 10.000}     20.000          50.000
 
 Clock             WNS(ns)      TNS(ns)  TNS Failing Endpoints  TNS Total Endpoints      WHS(ns)      THS(ns)  THS Failing Endpoints  THS Total Endpoints     WPWS(ns)     TPWS(ns)  TPWS Failing Endpoints  TPWS Total Endpoints  
 -----             -------      -------  ---------------------  -------------------      -------      -------  ---------------------  -------------------     --------     --------  ----------------------  --------------------  
-clk                 6.129        0.000                      0                 3689        0.133        0.000                      0                 3689        9.500        0.000                       0                  3511  
+clk                 6.124        0.000                      0                 3664        0.027        0.000                      0                 3664        9.500        0.000                       0                  3486  
 
 
 ------------------------------------------------------------------------------------------------
@@ -192,27 +192,27 @@ Path Group    From Clock    To Clock          WNS(ns)      TNS(ns)  TNS Failing 
 From Clock:  clk
   To Clock:  clk
 
-Setup :            0  Failing Endpoints,  Worst Slack        6.129ns,  Total Violation        0.000ns
-Hold  :            0  Failing Endpoints,  Worst Slack        0.133ns,  Total Violation        0.000ns
+Setup :            0  Failing Endpoints,  Worst Slack        6.124ns,  Total Violation        0.000ns
+Hold  :            0  Failing Endpoints,  Worst Slack        0.027ns,  Total Violation        0.000ns
 PW    :            0  Failing Endpoints,  Worst Slack        9.500ns,  Total Violation        0.000ns
 ---------------------------------------------------------------------------------------------------
 
 
 Max Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             6.129ns  (required time - arrival time)
-  Source:                 len_reg[0]/C
+Slack (MET) :             6.124ns  (required time - arrival time)
+  Source:                 u_bf/u_mul/g_lut.p1_reg[10]/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            bf_b_reg[1]/D
+  Destination:            u_bf/u_mul/g_lut.r_reg[4]/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
-  Data Path Delay:        13.736ns  (logic 2.156ns (15.696%)  route 11.580ns (84.304%))
-  Logic Levels:           8  (CARRY4=1 LUT2=1 LUT6=2 MUXF7=2 MUXF8=2)
-  Clock Path Skew:        -0.213ns (DCD - SCD + CPR)
-    Destination Clock Delay (DCD):    4.375ns = ( 24.375 - 20.000 ) 
-    Source Clock Delay      (SCD):    5.045ns
+  Data Path Delay:        13.810ns  (logic 6.566ns (47.546%)  route 7.244ns (52.454%))
+  Logic Levels:           20  (CARRY4=10 LUT1=1 LUT2=1 LUT3=3 LUT4=2 LUT5=3)
+  Clock Path Skew:        -0.062ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.530ns = ( 24.530 - 20.000 ) 
+    Source Clock Delay      (SCD):    5.049ns
     Clock Pessimism Removal (CPR):    0.457ns
   Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
     Total System Jitter     (TSJ):    0.071ns
@@ -228,29 +228,62 @@ Slack (MET) :             6.129ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.940     0.940 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.205     3.145    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101     3.246 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.799     5.045    clk_IBUF_BUFG
-    SLICE_X92Y42         FDRE                                         r  len_reg[0]/C
+                         net (fo=3485, routed)        1.803     5.049    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X98Y2          FDRE                                         r  u_bf/u_mul/g_lut.p1_reg[10]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X92Y42         FDRE (Prop_fdre_C_Q)         0.518     5.563 r  len_reg[0]/Q
-                         net (fo=6, routed)           0.897     6.460    len1[1]
-    SLICE_X90Y37         LUT2 (Prop_lut2_I1_O)        0.124     6.584 r  bf_wa1[3]_i_5/O
-                         net (fo=1, routed)           0.000     6.584    bf_wa1[3]_i_5_n_0
-    SLICE_X90Y37         CARRY4 (Prop_carry4_S[0]_O[0])
-                                                      0.252     6.836 r  bf_wa1_reg[3]_i_1/O[0]
-                         net (fo=769, routed)         8.233    15.069    bf_b1[0]
-    SLICE_X25Y2          LUT6 (Prop_lut6_I4_O)        0.295    15.364 r  bf_b[1]_i_109/O
-                         net (fo=1, routed)           0.000    15.364    bf_b[1]_i_109_n_0
-    SLICE_X25Y2          MUXF7 (Prop_muxf7_I1_O)      0.245    15.609 r  bf_b_reg[1]_i_50/O
-                         net (fo=1, routed)           0.000    15.609    bf_b_reg[1]_i_50_n_0
-    SLICE_X25Y2          MUXF8 (Prop_muxf8_I0_O)      0.104    15.713 r  bf_b_reg[1]_i_21/O
-                         net (fo=1, routed)           2.450    18.163    bf_b_reg[1]_i_21_n_0
-    SLICE_X50Y19         LUT6 (Prop_lut6_I1_O)        0.316    18.479 r  bf_b[1]_i_7/O
-                         net (fo=1, routed)           0.000    18.479    bf_b[1]_i_7_n_0
-    SLICE_X50Y19         MUXF7 (Prop_muxf7_I1_O)      0.214    18.693 r  bf_b_reg[1]_i_3/O
-                         net (fo=1, routed)           0.000    18.693    bf_b_reg[1]_i_3_n_0
-    SLICE_X50Y19         MUXF8 (Prop_muxf8_I1_O)      0.088    18.781 r  bf_b_reg[1]_i_1/O
-                         net (fo=1, routed)           0.000    18.781    bf_b_reg[1]_i_1_n_0
-    SLICE_X50Y19         FDRE                                         r  bf_b_reg[1]/D
+    SLICE_X98Y2          FDRE (Prop_fdre_C_Q)         0.518     5.567 f  u_bf/u_mul/g_lut.p1_reg[10]/Q
+                         net (fo=11, routed)          0.612     6.179    u_bf/u_mul/g_lut.u_red/Q[10]
+    SLICE_X101Y3         LUT1 (Prop_lut1_I0_O)        0.118     6.297 r  u_bf/u_mul/g_lut.u_red/q2__1_carry_i_1__0/O
+                         net (fo=1, routed)           0.640     6.937    u_bf/u_mul/g_lut.u_red/p_1_in[4]
+    SLICE_X102Y1         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.797     7.734 r  u_bf/u_mul/g_lut.u_red/q2__1_carry/CO[3]
+                         net (fo=1, routed)           0.000     7.734    u_bf/u_mul/g_lut.u_red/q2__1_carry_n_0
+    SLICE_X102Y2         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.851 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     7.851    u_bf/u_mul/g_lut.u_red/q2__1_carry__0_n_0
+    SLICE_X102Y3         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.968 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     7.968    u_bf/u_mul/g_lut.u_red/q2__1_carry__1_n_0
+    SLICE_X102Y4         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.315     8.283 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__2/O[3]
+                         net (fo=2, routed)           0.831     9.114    u_bf/u_mul/g_lut.u_red/q2__1_carry__2_n_4
+    SLICE_X105Y4         LUT3 (Prop_lut3_I2_O)        0.335     9.449 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0/O
+                         net (fo=2, routed)           0.459     9.908    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0_n_0
+    SLICE_X103Y5         LUT4 (Prop_lut4_I3_O)        0.326    10.234 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0/O
+                         net (fo=1, routed)           0.000    10.234    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0_n_0
+    SLICE_X103Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550    10.784 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3/CO[3]
+                         net (fo=1, routed)           0.000    10.784    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_n_0
+    SLICE_X103Y6         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    10.898 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__4/CO[3]
+                         net (fo=1, routed)           0.000    10.898    u_bf/u_mul/g_lut.u_red/q2__67_carry__4_n_0
+    SLICE_X103Y7         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.334    11.232 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__5/O[1]
+                         net (fo=11, routed)          1.175    12.407    u_bf/u_mul/g_lut.u_red/q2[25]
+    SLICE_X106Y4         LUT3 (Prop_lut3_I2_O)        0.331    12.738 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0/O
+                         net (fo=1, routed)           0.626    13.364    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0_n_0
+    SLICE_X107Y4         LUT5 (Prop_lut5_I4_O)        0.326    13.690 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0/O
+                         net (fo=1, routed)           0.000    13.690    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0_n_0
+    SLICE_X107Y4         CARRY4 (Prop_carry4_S[0]_O[2])
+                                                      0.547    14.237 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2/O[2]
+                         net (fo=1, routed)           0.668    14.904    u_bf/u_mul/g_lut.u_red/q3q[21]
+    SLICE_X104Y5         LUT2 (Prop_lut2_I1_O)        0.302    15.206 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0/O
+                         net (fo=1, routed)           0.000    15.206    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0_n_0
+    SLICE_X104Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.533    15.739 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0/CO[3]
+                         net (fo=1, routed)           0.000    15.739    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0_n_0
+    SLICE_X104Y6         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.219    15.958 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0/O[0]
+                         net (fo=1, routed)           0.444    16.403    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0_n_7
+    SLICE_X105Y5         LUT4 (Prop_lut4_I3_O)        0.295    16.698 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0/O
+                         net (fo=1, routed)           0.446    17.144    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0_n_0
+    SLICE_X105Y4         LUT5 (Prop_lut5_I1_O)        0.124    17.268 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0/O
+                         net (fo=1, routed)           0.643    17.912    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0_n_0
+    SLICE_X106Y2         LUT5 (Prop_lut5_I0_O)        0.124    18.036 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0/O
+                         net (fo=12, routed)          0.699    18.734    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0_n_0
+    SLICE_X105Y3         LUT3 (Prop_lut3_I1_O)        0.124    18.858 r  u_bf/u_mul/g_lut.u_red/g_lut.r[4]_i_1/O
+                         net (fo=1, routed)           0.000    18.858    u_bf/u_mul/g_lut.red[4]
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[4]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)       20.000    20.000 r  <hidden>
@@ -259,30 +292,30 @@ Slack (MET) :             6.129ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.806    20.806 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.006    22.812    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    22.903 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.471    24.375    clk_IBUF_BUFG
-    SLICE_X50Y19         FDRE                                         r  bf_b_reg[1]/C
-                         clock pessimism              0.457    24.832    <hidden>
-                         clock uncertainty           -0.035    24.796    <hidden>
-    SLICE_X50Y19         FDRE (Setup_fdre_C_D)        0.113    24.909    bf_b_reg[1]
+                         net (fo=3485, routed)        1.626    24.530    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[4]/C
+                         clock pessimism              0.457    24.987    <hidden>
+                         clock uncertainty           -0.035    24.951    <hidden>
+    SLICE_X105Y3         FDRE (Setup_fdre_C_D)        0.031    24.982    u_bf/u_mul/g_lut.r_reg[4]
   -------------------------------------------------------------------
-                         required time                         24.909    <hidden>
-                         arrival time                         -18.781    <hidden>
+                         required time                         24.982    <hidden>
+                         arrival time                         -18.858    <hidden>
   -------------------------------------------------------------------
-                         slack                                  6.129    <hidden>
+                         slack                                  6.124    <hidden>
 
-Slack (MET) :             6.161ns  (required time - arrival time)
-  Source:                 wa0_2_reg[1]/C
+Slack (MET) :             6.126ns  (required time - arrival time)
+  Source:                 u_bf/u_mul/g_lut.p1_reg[10]/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            ram_reg[135][5]/D
+  Destination:            u_bf/u_mul/g_lut.r_reg[6]/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
-  Data Path Delay:        13.710ns  (logic 1.242ns (9.059%)  route 12.468ns (90.941%))
-  Logic Levels:           4  (LUT3=1 LUT5=2 LUT6=1)
-  Clock Path Skew:        -0.125ns (DCD - SCD + CPR)
-    Destination Clock Delay (DCD):    4.461ns = ( 24.461 - 20.000 ) 
-    Source Clock Delay      (SCD):    5.043ns
+  Data Path Delay:        13.809ns  (logic 6.566ns (47.549%)  route 7.243ns (52.451%))
+  Logic Levels:           20  (CARRY4=10 LUT1=1 LUT2=1 LUT3=3 LUT4=2 LUT5=3)
+  Clock Path Skew:        -0.062ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.530ns = ( 24.530 - 20.000 ) 
+    Source Clock Delay      (SCD):    5.049ns
     Clock Pessimism Removal (CPR):    0.457ns
   Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
     Total System Jitter     (TSJ):    0.071ns
@@ -298,20 +331,62 @@ Slack (MET) :             6.161ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.940     0.940 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.205     3.145    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101     3.246 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.797     5.043    clk_IBUF_BUFG
-    SLICE_X92Y38         FDRE                                         r  wa0_2_reg[1]/C
+                         net (fo=3485, routed)        1.803     5.049    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X98Y2          FDRE                                         r  u_bf/u_mul/g_lut.p1_reg[10]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X92Y38         FDRE (Prop_fdre_C_Q)         0.518     5.561 f  wa0_2_reg[1]/Q
-                         net (fo=150, routed)         6.159    11.720    u_bf/u_mul/ram_reg[19][11]_0[1]
-    SLICE_X45Y2          LUT3 (Prop_lut3_I0_O)        0.150    11.870 r  u_bf/u_mul/ram[87][5]_i_6/O
-                         net (fo=29, routed)          4.420    16.290    u_bf/u_mul/ram[87][5]_i_6_n_0
-    SLICE_X80Y43         LUT6 (Prop_lut6_I5_O)        0.326    16.616 r  u_bf/u_mul/ram[135][11]_i_4/O
-                         net (fo=12, routed)          1.481    18.098    u_bf/u_mul/ram[135][11]_i_4_n_0
-    SLICE_X73Y39         LUT5 (Prop_lut5_I1_O)        0.124    18.222 r  u_bf/u_mul/ram[135][5]_i_2/O
-                         net (fo=1, routed)           0.407    18.629    u_bf/u_mul/p_0_in[1445]
-    SLICE_X73Y39         LUT5 (Prop_lut5_I0_O)        0.124    18.753 r  u_bf/u_mul/ram[135][5]_i_1/O
-                         net (fo=1, routed)           0.000    18.753    u_bf_n_1242
-    SLICE_X73Y39         FDRE                                         r  ram_reg[135][5]/D
+    SLICE_X98Y2          FDRE (Prop_fdre_C_Q)         0.518     5.567 f  u_bf/u_mul/g_lut.p1_reg[10]/Q
+                         net (fo=11, routed)          0.612     6.179    u_bf/u_mul/g_lut.u_red/Q[10]
+    SLICE_X101Y3         LUT1 (Prop_lut1_I0_O)        0.118     6.297 r  u_bf/u_mul/g_lut.u_red/q2__1_carry_i_1__0/O
+                         net (fo=1, routed)           0.640     6.937    u_bf/u_mul/g_lut.u_red/p_1_in[4]
+    SLICE_X102Y1         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.797     7.734 r  u_bf/u_mul/g_lut.u_red/q2__1_carry/CO[3]
+                         net (fo=1, routed)           0.000     7.734    u_bf/u_mul/g_lut.u_red/q2__1_carry_n_0
+    SLICE_X102Y2         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.851 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     7.851    u_bf/u_mul/g_lut.u_red/q2__1_carry__0_n_0
+    SLICE_X102Y3         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.968 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     7.968    u_bf/u_mul/g_lut.u_red/q2__1_carry__1_n_0
+    SLICE_X102Y4         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.315     8.283 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__2/O[3]
+                         net (fo=2, routed)           0.831     9.114    u_bf/u_mul/g_lut.u_red/q2__1_carry__2_n_4
+    SLICE_X105Y4         LUT3 (Prop_lut3_I2_O)        0.335     9.449 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0/O
+                         net (fo=2, routed)           0.459     9.908    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0_n_0
+    SLICE_X103Y5         LUT4 (Prop_lut4_I3_O)        0.326    10.234 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0/O
+                         net (fo=1, routed)           0.000    10.234    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0_n_0
+    SLICE_X103Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550    10.784 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3/CO[3]
+                         net (fo=1, routed)           0.000    10.784    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_n_0
+    SLICE_X103Y6         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    10.898 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__4/CO[3]
+                         net (fo=1, routed)           0.000    10.898    u_bf/u_mul/g_lut.u_red/q2__67_carry__4_n_0
+    SLICE_X103Y7         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.334    11.232 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__5/O[1]
+                         net (fo=11, routed)          1.175    12.407    u_bf/u_mul/g_lut.u_red/q2[25]
+    SLICE_X106Y4         LUT3 (Prop_lut3_I2_O)        0.331    12.738 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0/O
+                         net (fo=1, routed)           0.626    13.364    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0_n_0
+    SLICE_X107Y4         LUT5 (Prop_lut5_I4_O)        0.326    13.690 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0/O
+                         net (fo=1, routed)           0.000    13.690    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0_n_0
+    SLICE_X107Y4         CARRY4 (Prop_carry4_S[0]_O[2])
+                                                      0.547    14.237 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2/O[2]
+                         net (fo=1, routed)           0.668    14.904    u_bf/u_mul/g_lut.u_red/q3q[21]
+    SLICE_X104Y5         LUT2 (Prop_lut2_I1_O)        0.302    15.206 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0/O
+                         net (fo=1, routed)           0.000    15.206    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0_n_0
+    SLICE_X104Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.533    15.739 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0/CO[3]
+                         net (fo=1, routed)           0.000    15.739    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0_n_0
+    SLICE_X104Y6         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.219    15.958 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0/O[0]
+                         net (fo=1, routed)           0.444    16.403    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0_n_7
+    SLICE_X105Y5         LUT4 (Prop_lut4_I3_O)        0.295    16.698 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0/O
+                         net (fo=1, routed)           0.446    17.144    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0_n_0
+    SLICE_X105Y4         LUT5 (Prop_lut5_I1_O)        0.124    17.268 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0/O
+                         net (fo=1, routed)           0.643    17.912    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0_n_0
+    SLICE_X106Y2         LUT5 (Prop_lut5_I0_O)        0.124    18.036 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0/O
+                         net (fo=12, routed)          0.698    18.733    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0_n_0
+    SLICE_X105Y3         LUT3 (Prop_lut3_I1_O)        0.124    18.857 r  u_bf/u_mul/g_lut.u_red/g_lut.r[6]_i_1/O
+                         net (fo=1, routed)           0.000    18.857    u_bf/u_mul/g_lut.red[6]
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[6]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)       20.000    20.000 r  <hidden>
@@ -320,30 +395,30 @@ Slack (MET) :             6.161ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.806    20.806 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.006    22.812    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    22.903 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.557    24.461    clk_IBUF_BUFG
-    SLICE_X73Y39         FDRE                                         r  ram_reg[135][5]/C
-                         clock pessimism              0.457    24.918    <hidden>
-                         clock uncertainty           -0.035    24.882    <hidden>
-    SLICE_X73Y39         FDRE (Setup_fdre_C_D)        0.031    24.913    ram_reg[135][5]
+                         net (fo=3485, routed)        1.626    24.530    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[6]/C
+                         clock pessimism              0.457    24.987    <hidden>
+                         clock uncertainty           -0.035    24.951    <hidden>
+    SLICE_X105Y3         FDRE (Setup_fdre_C_D)        0.032    24.983    u_bf/u_mul/g_lut.r_reg[6]
   -------------------------------------------------------------------
-                         required time                         24.913    <hidden>
-                         arrival time                         -18.753    <hidden>
+                         required time                         24.983    <hidden>
+                         arrival time                         -18.857    <hidden>
   -------------------------------------------------------------------
-                         slack                                  6.161    <hidden>
+                         slack                                  6.126    <hidden>
 
-Slack (MET) :             6.241ns  (required time - arrival time)
-  Source:                 wa0_2_reg[1]/C
+Slack (MET) :             6.149ns  (required time - arrival time)
+  Source:                 u_bf/u_mul/g_lut.p1_reg[10]/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            ram_reg[143][6]/D
+  Destination:            u_bf/u_mul/g_lut.r_reg[0]/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Setup (Max at Slow Process Corner)
   Requirement:            20.000ns  (clk rise@20.000ns - clk rise@0.000ns)
-  Data Path Delay:        13.633ns  (logic 1.242ns (9.110%)  route 12.391ns (90.890%))
-  Logic Levels:           4  (LUT3=1 LUT5=2 LUT6=1)
-  Clock Path Skew:        -0.122ns (DCD - SCD + CPR)
-    Destination Clock Delay (DCD):    4.464ns = ( 24.464 - 20.000 ) 
-    Source Clock Delay      (SCD):    5.043ns
+  Data Path Delay:        13.782ns  (logic 6.566ns (47.641%)  route 7.216ns (52.359%))
+  Logic Levels:           20  (CARRY4=10 LUT1=1 LUT2=2 LUT3=2 LUT4=2 LUT5=3)
+  Clock Path Skew:        -0.062ns (DCD - SCD + CPR)
+    Destination Clock Delay (DCD):    4.530ns = ( 24.530 - 20.000 ) 
+    Source Clock Delay      (SCD):    5.049ns
     Clock Pessimism Removal (CPR):    0.457ns
   Clock Uncertainty:      0.035ns  ((TSJ^2 + TIJ^2)^1/2 + DJ) / 2 + PE
     Total System Jitter     (TSJ):    0.071ns
@@ -359,20 +434,62 @@ Slack (MET) :             6.241ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.940     0.940 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.205     3.145    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.101     3.246 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.797     5.043    clk_IBUF_BUFG
-    SLICE_X92Y38         FDRE                                         r  wa0_2_reg[1]/C
+                         net (fo=3485, routed)        1.803     5.049    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X98Y2          FDRE                                         r  u_bf/u_mul/g_lut.p1_reg[10]/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X92Y38         FDRE (Prop_fdre_C_Q)         0.518     5.561 f  wa0_2_reg[1]/Q
-                         net (fo=150, routed)         6.159    11.720    u_bf/u_mul/ram_reg[19][11]_0[1]
-    SLICE_X45Y2          LUT3 (Prop_lut3_I0_O)        0.150    11.870 r  u_bf/u_mul/ram[87][5]_i_6/O
-                         net (fo=29, routed)          4.513    16.382    u_bf/u_mul/ram[87][5]_i_6_n_0
-    SLICE_X85Y44         LUT6 (Prop_lut6_I0_O)        0.326    16.708 r  u_bf/u_mul/ram[143][11]_i_5/O
-                         net (fo=12, routed)          1.312    18.021    u_bf/u_mul/ram[143][11]_i_5_n_0
-    SLICE_X85Y39         LUT5 (Prop_lut5_I2_O)        0.124    18.145 r  u_bf/u_mul/ram[143][6]_i_2/O
-                         net (fo=1, routed)           0.407    18.552    u_bf/u_mul/p_0_in[1350]
-    SLICE_X85Y39         LUT5 (Prop_lut5_I0_O)        0.124    18.676 r  u_bf/u_mul/ram[143][6]_i_1/O
-                         net (fo=1, routed)           0.000    18.676    u_bf_n_1289
-    SLICE_X85Y39         FDRE                                         r  ram_reg[143][6]/D
+    SLICE_X98Y2          FDRE (Prop_fdre_C_Q)         0.518     5.567 f  u_bf/u_mul/g_lut.p1_reg[10]/Q
+                         net (fo=11, routed)          0.612     6.179    u_bf/u_mul/g_lut.u_red/Q[10]
+    SLICE_X101Y3         LUT1 (Prop_lut1_I0_O)        0.118     6.297 r  u_bf/u_mul/g_lut.u_red/q2__1_carry_i_1__0/O
+                         net (fo=1, routed)           0.640     6.937    u_bf/u_mul/g_lut.u_red/p_1_in[4]
+    SLICE_X102Y1         CARRY4 (Prop_carry4_CYINIT_CO[3])
+                                                      0.797     7.734 r  u_bf/u_mul/g_lut.u_red/q2__1_carry/CO[3]
+                         net (fo=1, routed)           0.000     7.734    u_bf/u_mul/g_lut.u_red/q2__1_carry_n_0
+    SLICE_X102Y2         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.851 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__0/CO[3]
+                         net (fo=1, routed)           0.000     7.851    u_bf/u_mul/g_lut.u_red/q2__1_carry__0_n_0
+    SLICE_X102Y3         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.117     7.968 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__1/CO[3]
+                         net (fo=1, routed)           0.000     7.968    u_bf/u_mul/g_lut.u_red/q2__1_carry__1_n_0
+    SLICE_X102Y4         CARRY4 (Prop_carry4_CI_O[3])
+                                                      0.315     8.283 r  u_bf/u_mul/g_lut.u_red/q2__1_carry__2/O[3]
+                         net (fo=2, routed)           0.831     9.114    u_bf/u_mul/g_lut.u_red/q2__1_carry__2_n_4
+    SLICE_X105Y4         LUT3 (Prop_lut3_I2_O)        0.335     9.449 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0/O
+                         net (fo=2, routed)           0.459     9.908    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_3__0_n_0
+    SLICE_X103Y5         LUT4 (Prop_lut4_I3_O)        0.326    10.234 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0/O
+                         net (fo=1, routed)           0.000    10.234    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_i_7__0_n_0
+    SLICE_X103Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.550    10.784 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__3/CO[3]
+                         net (fo=1, routed)           0.000    10.784    u_bf/u_mul/g_lut.u_red/q2__67_carry__3_n_0
+    SLICE_X103Y6         CARRY4 (Prop_carry4_CI_CO[3])
+                                                      0.114    10.898 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__4/CO[3]
+                         net (fo=1, routed)           0.000    10.898    u_bf/u_mul/g_lut.u_red/q2__67_carry__4_n_0
+    SLICE_X103Y7         CARRY4 (Prop_carry4_CI_O[1])
+                                                      0.334    11.232 r  u_bf/u_mul/g_lut.u_red/q2__67_carry__5/O[1]
+                         net (fo=11, routed)          1.175    12.407    u_bf/u_mul/g_lut.u_red/q2[25]
+    SLICE_X106Y4         LUT3 (Prop_lut3_I2_O)        0.331    12.738 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0/O
+                         net (fo=1, routed)           0.626    13.364    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_10__0_n_0
+    SLICE_X107Y4         LUT5 (Prop_lut5_I4_O)        0.326    13.690 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0/O
+                         net (fo=1, routed)           0.000    13.690    u_bf/u_mul/g_lut.u_red/q3q__1_carry__2_i_8__0_n_0
+    SLICE_X107Y4         CARRY4 (Prop_carry4_S[0]_O[2])
+                                                      0.547    14.237 r  u_bf/u_mul/g_lut.u_red/q3q__1_carry__2/O[2]
+                         net (fo=1, routed)           0.668    14.904    u_bf/u_mul/g_lut.u_red/q3q[21]
+    SLICE_X104Y5         LUT2 (Prop_lut2_I1_O)        0.302    15.206 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0/O
+                         net (fo=1, routed)           0.000    15.206    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_18__0_n_0
+    SLICE_X104Y5         CARRY4 (Prop_carry4_S[1]_CO[3])
+                                                      0.533    15.739 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0/CO[3]
+                         net (fo=1, routed)           0.000    15.739    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_8__0_n_0
+    SLICE_X104Y6         CARRY4 (Prop_carry4_CI_O[0])
+                                                      0.219    15.958 r  u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0/O[0]
+                         net (fo=1, routed)           0.444    16.403    u_bf/u_mul/g_lut.u_red/g_lut.r_reg[11]_i_11__0_n_7
+    SLICE_X105Y5         LUT4 (Prop_lut4_I3_O)        0.295    16.698 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0/O
+                         net (fo=1, routed)           0.446    17.144    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_6__0_n_0
+    SLICE_X105Y4         LUT5 (Prop_lut5_I1_O)        0.124    17.268 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0/O
+                         net (fo=1, routed)           0.643    17.912    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_3__0_n_0
+    SLICE_X106Y2         LUT5 (Prop_lut5_I0_O)        0.124    18.036 r  u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0/O
+                         net (fo=12, routed)          0.671    18.707    u_bf/u_mul/g_lut.u_red/g_lut.r[11]_i_2__0_n_0
+    SLICE_X105Y3         LUT2 (Prop_lut2_I1_O)        0.124    18.831 r  u_bf/u_mul/g_lut.u_red/g_lut.r[0]_i_1__0/O
+                         net (fo=1, routed)           0.000    18.831    u_bf/u_mul/g_lut.red[0]
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[0]/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)       20.000    20.000 r  <hidden>
@@ -381,16 +498,16 @@ Slack (MET) :             6.241ns  (required time - arrival time)
     N20                  IBUF (Prop_ibuf_I_O)         0.806    20.806 r  clk_IBUF_inst/O
                          net (fo=1, routed)           2.006    22.812    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.091    22.903 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        1.560    24.464    clk_IBUF_BUFG
-    SLICE_X85Y39         FDRE                                         r  ram_reg[143][6]/C
-                         clock pessimism              0.457    24.921    <hidden>
-                         clock uncertainty           -0.035    24.885    <hidden>
-    SLICE_X85Y39         FDRE (Setup_fdre_C_D)        0.031    24.916    ram_reg[143][6]
+                         net (fo=3485, routed)        1.626    24.530    u_bf/u_mul/clk_IBUF_BUFG
+    SLICE_X105Y3         FDRE                                         r  u_bf/u_mul/g_lut.r_reg[0]/C
+                         clock pessimism              0.457    24.987    <hidden>
+                         clock uncertainty           -0.035    24.951    <hidden>
+    SLICE_X105Y3         FDRE (Setup_fdre_C_D)        0.029    24.980    u_bf/u_mul/g_lut.r_reg[0]
   -------------------------------------------------------------------
-                         required time                         24.916    <hidden>
-                         arrival time                         -18.676    <hidden>
+                         required time                         24.980    <hidden>
+                         arrival time                         -18.831    <hidden>
   -------------------------------------------------------------------
-                         slack                                  6.241    <hidden>
+                         slack                                  6.149    <hidden>
 
 
 
@@ -398,20 +515,20 @@ Slack (MET) :             6.241ns  (required time - arrival time)
 
 Min Delay Paths
 --------------------------------------------------------------------------------------
-Slack (MET) :             0.133ns  (arrival time - required time)
-  Source:                 wv1_reg/C
+Slack (MET) :             0.027ns  (arrival time - required time)
+  Source:                 sc_v1_reg/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            wv2_reg_rep__20/D
+  Destination:            sc_v2_reg_rep__0/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Hold (Min at Fast Process Corner)
   Requirement:            0.000ns  (clk rise@0.000ns - clk rise@0.000ns)
-  Data Path Delay:        0.209ns  (logic 0.141ns (67.433%)  route 0.068ns (32.567%))
+  Data Path Delay:        0.320ns  (logic 0.148ns (46.235%)  route 0.172ns (53.765%))
   Logic Levels:           0  
-  Clock Path Skew:        0.000ns (DCD - SCD - CPR)
-    Destination Clock Delay (DCD):    1.975ns
-    Source Clock Delay      (SCD):    1.458ns
-    Clock Pessimism Removal (CPR):    0.517ns
+  Clock Path Skew:        0.276ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    2.001ns
+    Source Clock Delay      (SCD):    1.476ns
+    Clock Pessimism Removal (CPR):    0.249ns
 
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
   -------------------------------------------------------------------    -------------------
@@ -421,12 +538,12 @@ Slack (MET) :             0.133ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.169     0.169 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.674     0.843    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026     0.869 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.590     1.458    clk_IBUF_BUFG
-    SLICE_X89Y43         FDRE                                         r  wv1_reg/C
+                         net (fo=3485, routed)        0.608     1.476    clk_IBUF_BUFG
+    SLICE_X96Y51         FDRE                                         r  sc_v1_reg/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X89Y43         FDRE (Prop_fdre_C_Q)         0.141     1.599 r  wv1_reg/Q
-                         net (fo=26, routed)          0.068     1.667    wv1
-    SLICE_X89Y43         FDRE                                         r  wv2_reg_rep__20/D
+    SLICE_X96Y51         FDRE (Prop_fdre_C_Q)         0.148     1.624 r  sc_v1_reg/Q
+                         net (fo=4, routed)           0.172     1.797    sc_v1
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep__0/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)        0.000     0.000 r  <hidden>
@@ -435,30 +552,30 @@ Slack (MET) :             0.133ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.357     0.357 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.731     1.088    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029     1.117 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.858     1.975    clk_IBUF_BUFG
-    SLICE_X89Y43         FDRE                                         r  wv2_reg_rep__20/C
-                         clock pessimism             -0.517     1.458    <hidden>
-    SLICE_X89Y43         FDRE (Hold_fdre_C_D)         0.076     1.534    wv2_reg_rep__20
+                         net (fo=3485, routed)        0.884     2.001    clk_IBUF_BUFG
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep__0/C
+                         clock pessimism             -0.249     1.753    <hidden>
+    SLICE_X95Y48         FDRE (Hold_fdre_C_D)         0.017     1.770    sc_v2_reg_rep__0
   -------------------------------------------------------------------
-                         required time                         -1.534    <hidden>
-                         arrival time                           1.667    <hidden>
+                         required time                         -1.770    <hidden>
+                         arrival time                           1.797    <hidden>
   -------------------------------------------------------------------
-                         slack                                  0.133    <hidden>
+                         slack                                  0.027    <hidden>
 
-Slack (MET) :             0.138ns  (arrival time - required time)
-  Source:                 wa1_1_reg[4]/C
+Slack (MET) :             0.085ns  (arrival time - required time)
+  Source:                 sc_v1_reg/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            wa1_2_reg[4]_rep__0/D
+  Destination:            sc_v2_reg_rep__1/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Hold (Min at Fast Process Corner)
   Requirement:            0.000ns  (clk rise@0.000ns - clk rise@0.000ns)
-  Data Path Delay:        0.209ns  (logic 0.141ns (67.433%)  route 0.068ns (32.567%))
+  Data Path Delay:        0.380ns  (logic 0.148ns (38.909%)  route 0.232ns (61.091%))
   Logic Levels:           0  
-  Clock Path Skew:        0.000ns (DCD - SCD - CPR)
-    Destination Clock Delay (DCD):    1.971ns
-    Source Clock Delay      (SCD):    1.454ns
-    Clock Pessimism Removal (CPR):    0.517ns
+  Clock Path Skew:        0.276ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    2.001ns
+    Source Clock Delay      (SCD):    1.476ns
+    Clock Pessimism Removal (CPR):    0.249ns
 
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
   -------------------------------------------------------------------    -------------------
@@ -468,12 +585,12 @@ Slack (MET) :             0.138ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.169     0.169 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.674     0.843    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026     0.869 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.586     1.454    clk_IBUF_BUFG
-    SLICE_X85Y37         FDRE                                         r  wa1_1_reg[4]/C
+                         net (fo=3485, routed)        0.608     1.476    clk_IBUF_BUFG
+    SLICE_X96Y51         FDRE                                         r  sc_v1_reg/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X85Y37         FDRE (Prop_fdre_C_Q)         0.141     1.595 r  wa1_1_reg[4]/Q
-                         net (fo=3, routed)           0.068     1.663    wa1_1[4]
-    SLICE_X85Y37         FDRE                                         r  wa1_2_reg[4]_rep__0/D
+    SLICE_X96Y51         FDRE (Prop_fdre_C_Q)         0.148     1.624 r  sc_v1_reg/Q
+                         net (fo=4, routed)           0.232     1.857    sc_v1
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep__1/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)        0.000     0.000 r  <hidden>
@@ -482,30 +599,30 @@ Slack (MET) :             0.138ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.357     0.357 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.731     1.088    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029     1.117 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.854     1.971    clk_IBUF_BUFG
-    SLICE_X85Y37         FDRE                                         r  wa1_2_reg[4]_rep__0/C
-                         clock pessimism             -0.517     1.454    <hidden>
-    SLICE_X85Y37         FDRE (Hold_fdre_C_D)         0.071     1.525    wa1_2_reg[4]_rep__0
+                         net (fo=3485, routed)        0.884     2.001    clk_IBUF_BUFG
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep__1/C
+                         clock pessimism             -0.249     1.753    <hidden>
+    SLICE_X95Y48         FDRE (Hold_fdre_C_D)         0.019     1.772    sc_v2_reg_rep__1
   -------------------------------------------------------------------
-                         required time                         -1.525    <hidden>
-                         arrival time                           1.663    <hidden>
+                         required time                         -1.772    <hidden>
+                         arrival time                           1.857    <hidden>
   -------------------------------------------------------------------
-                         slack                                  0.138    <hidden>
+                         slack                                  0.085    <hidden>
 
-Slack (MET) :             0.142ns  (arrival time - required time)
-  Source:                 sc_v0_reg/C
+Slack (MET) :             0.102ns  (arrival time - required time)
+  Source:                 sc_v1_reg/C
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
-  Destination:            sc_v1_reg/D
+  Destination:            sc_v2_reg_rep/D
                             (rising edge-triggered cell FDRE clocked by clk  {rise@0.000ns fall@10.000ns period=20.000ns})
   Path Group:             clk
   Path Type:              Hold (Min at Fast Process Corner)
   Requirement:            0.000ns  (clk rise@0.000ns - clk rise@0.000ns)
-  Data Path Delay:        0.217ns  (logic 0.141ns (64.847%)  route 0.076ns (35.153%))
+  Data Path Delay:        0.392ns  (logic 0.148ns (37.790%)  route 0.244ns (62.210%))
   Logic Levels:           0  
-  Clock Path Skew:        0.000ns (DCD - SCD - CPR)
-    Destination Clock Delay (DCD):    1.970ns
-    Source Clock Delay      (SCD):    1.454ns
-    Clock Pessimism Removal (CPR):    0.516ns
+  Clock Path Skew:        0.276ns (DCD - SCD - CPR)
+    Destination Clock Delay (DCD):    2.001ns
+    Source Clock Delay      (SCD):    1.476ns
+    Clock Pessimism Removal (CPR):    0.249ns
 
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
   -------------------------------------------------------------------    -------------------
@@ -515,12 +632,12 @@ Slack (MET) :             0.142ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.169     0.169 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.674     0.843    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.026     0.869 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.586     1.454    clk_IBUF_BUFG
-    SLICE_X68Y42         FDRE                                         r  sc_v0_reg/C
+                         net (fo=3485, routed)        0.608     1.476    clk_IBUF_BUFG
+    SLICE_X96Y51         FDRE                                         r  sc_v1_reg/C
   -------------------------------------------------------------------    -------------------
-    SLICE_X68Y42         FDRE (Prop_fdre_C_Q)         0.141     1.595 r  sc_v0_reg/Q
-                         net (fo=2, routed)           0.076     1.672    sc_v0_reg_n_0
-    SLICE_X68Y42         FDRE                                         r  sc_v1_reg/D
+    SLICE_X96Y51         FDRE (Prop_fdre_C_Q)         0.148     1.624 r  sc_v1_reg/Q
+                         net (fo=4, routed)           0.244     1.868    sc_v1
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep/D
   -------------------------------------------------------------------    -------------------
 
                          (clock clk rise edge)        0.000     0.000 r  <hidden>
@@ -529,15 +646,15 @@ Slack (MET) :             0.142ns  (arrival time - required time)
     N20                  IBUF (Prop_ibuf_I_O)         0.357     0.357 r  clk_IBUF_inst/O
                          net (fo=1, routed)           0.731     1.088    clk_IBUF
     BUFGCTRL_X0Y16       BUFG (Prop_bufg_I_O)         0.029     1.117 r  clk_IBUF_BUFG_inst/O
-                         net (fo=3510, routed)        0.853     1.970    clk_IBUF_BUFG
-    SLICE_X68Y42         FDRE                                         r  sc_v1_reg/C
-                         clock pessimism             -0.516     1.454    <hidden>
-    SLICE_X68Y42         FDRE (Hold_fdre_C_D)         0.075     1.529    sc_v1_reg
+                         net (fo=3485, routed)        0.884     2.001    clk_IBUF_BUFG
+    SLICE_X95Y48         FDRE                                         r  sc_v2_reg_rep/C
+                         clock pessimism             -0.249     1.753    <hidden>
+    SLICE_X95Y48         FDRE (Hold_fdre_C_D)         0.013     1.766    sc_v2_reg_rep
   -------------------------------------------------------------------
-                         required time                         -1.529    <hidden>
-                         arrival time                           1.672    <hidden>
+                         required time                         -1.766    <hidden>
+                         arrival time                           1.868    <hidden>
   -------------------------------------------------------------------
-                         slack                                  0.142    <hidden>
+                         slack                                  0.102    <hidden>
 
 
 
@@ -551,15 +668,15 @@ Period(ns):         20.000
 Sources:            { clk }
 
 Check Type        Corner  Lib Pin             Reference Pin  Required(ns)  Actual(ns)  Slack(ns)  Location        Pin
-Min Period        n/a     RAMB18E1/CLKARDCLK  n/a            2.576         20.000      17.424     RAMB18_X1Y0     zeta_ptr_reg_rep/CLKARDCLK
+Min Period        n/a     RAMB18E1/CLKARDCLK  n/a            2.576         20.000      17.424     RAMB18_X5Y2     zeta_ptr_reg_rep/CLKARDCLK
 Min Period        n/a     BUFG/I              n/a            2.155         20.000      17.845     BUFGCTRL_X0Y16  clk_IBUF_BUFG_inst/I
-Min Period        n/a     FDRE/C              n/a            1.000         20.000      19.000     SLICE_X89Y43    FSM_sequential_st_reg[0]/C
-Low Pulse Width   Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X89Y43    FSM_sequential_st_reg[0]/C
-Low Pulse Width   Fast    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X89Y43    FSM_sequential_st_reg[0]/C
-Low Pulse Width   Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X91Y44    FSM_sequential_st_reg[1]/C
-High Pulse Width  Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X89Y43    FSM_sequential_st_reg[0]/C
-High Pulse Width  Fast    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X89Y43    FSM_sequential_st_reg[0]/C
-High Pulse Width  Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X91Y44    FSM_sequential_st_reg[1]/C
+Min Period        n/a     FDRE/C              n/a            1.000         20.000      19.000     SLICE_X98Y49    FSM_sequential_st_reg[0]/C
+Low Pulse Width   Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X98Y49    FSM_sequential_st_reg[0]/C
+Low Pulse Width   Fast    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X98Y49    FSM_sequential_st_reg[0]/C
+Low Pulse Width   Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X97Y51    FSM_sequential_st_reg[1]/C
+High Pulse Width  Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X98Y49    FSM_sequential_st_reg[0]/C
+High Pulse Width  Fast    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X98Y49    FSM_sequential_st_reg[0]/C
+High Pulse Width  Slow    FDRE/C              n/a            0.500         10.000      9.500      SLICE_X97Y51    FSM_sequential_st_reg[1]/C
 
 
 

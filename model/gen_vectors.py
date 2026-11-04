@@ -1,5 +1,5 @@
-"""Generate .hex test vectors from model.py - Step 2 output.
-6 cases x (ntt, invntt, polymul) + zeta_rom.hex. Small on purpose (BTech).
+"""Generate .hex test vectors from model.py.
+6 cases x (ntt, invntt, polymul) + zeta_rom.hex. Small on purpose.
 """
 import os, json, random
 from model import Q, N, ZETAS, ntt, invntt, poly_mul_ntt, poly_mul_naive

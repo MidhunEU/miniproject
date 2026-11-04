@@ -1,18 +1,18 @@
 #!/bin/bash
-# saif_power.sh - Level-B SAIF power for V1..V4 (Step 7). Runnable from anywhere.
+# saif_power.sh - SAIF-annotated power for V1..V4. Runnable from anywhere.
 # Per variant: routed.dcp -> timesim netlist -> xvlog/xelab (NO SDF) -> xsim run with
 # SAIF logging -> vivado read_saif + report_power -> results/<V>/power_saif.rpt (+ .saif.gz).
 #
 # Why no SDF: XSim SDF-annotated runs show deterministic delay-corner-dependent capture
 # artifacts (--sdfmax/--sdftyp: 67/256 mismatches, --sdfmin: 9/256) while the unannotated
-# gate-level netlist sim passes 256/256; static timing closes with +5.5..+6.4 ns slack at
+# gate-level netlist sim passes 256/256; static timing closes with positive slack at
 # 50 MHz => not a real timing issue. Activity for power is taken from the PASSING run.
 #
-# Knobs: STEP7_WORK=<scratch dir> (default /tmp/opencode/ts), VIVADO=<vivado binary>.
+# Knobs: SAIF_WORK=<scratch dir> (default /tmp/ntt_saif), VIVADO=<vivado binary>.
 set -e
 export LIBRARY_PATH=${LIBRARY_PATH:-/usr/lib/x86_64-linux-gnu}
 ROOT=$(cd "$(dirname "$0")" && pwd)
-WORK=${STEP7_WORK:-/tmp/opencode/ts}
+WORK=${SAIF_WORK:-/tmp/ntt_saif}
 VIVADO=${VIVADO:-vivado}
 XIL_DIR=${XILINX_VIVADO:-}
 if [ -z "$XIL_DIR" ]; then
@@ -54,6 +54,10 @@ quit
 EOF
   ( cd "$d" && xsim ntt_${V}_nosdf -t cmds.tcl > xsim_saif.log 2>&1 )
   grep -E "TB_RD_PORT|TB_NTT_TOP" "$d/xsim_saif.log"
+  # Never annotate activity from a failing gate-level run.
+  if ! grep -q "TB_NTT_TOP NETLIST PASS: 256/256 via port" "$d/xsim_saif.log"; then
+    echo "SAIF SIM FAILED for $V; see $d/xsim_saif.log"; exit 1
+  fi
   gzip -c "$d/$V.saif" > "$ROOT/results/$V/$V.saif.gz"
   # 4) annotate activity on the routed design + report power
   cat > "$d/power_saif.tcl" <<EOF
@@ -65,4 +69,4 @@ EOF
   $VIVADO -mode batch -notrace -source "$d/power_saif.tcl" -log "$d/power.log" -journal "$d/power.jou" | grep "POWER DONE"
 done
 python3 "$ROOT/collect.py"
-echo "STEP7 DONE"
+echo "SAIF DONE"

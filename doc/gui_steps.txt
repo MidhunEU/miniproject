@@ -1,69 +1,72 @@
-VIVADO GUI - show waveforms + prove correctness (viva/demo)
-=============================================================
-Prep (once):
-1. Open Vivado 2026.1. New Project -> RTL Project, name ntt_demo, no sources yet.
+VIVADO GUI WALKTHROUGH
+======================
+This walks through the same checks as the batch flow in REPRODUCE.txt,
+using the Vivado GUI.
+
+Prep:
+1. Open Vivado 2026.1. New Project -> RTL Project, name ntt_demo, no sources.
    Part: xc7z020clg400-1.
 2. Add Design Sources: rtl/barrett.v, rtl/fqmul.v, rtl/butterfly.v, rtl/ntt_top.v.
-   Add Simulation Sources: tb/tb_fqmul.v, tb_butterfly.v, tb_ntt_top.v.
-   Add Simulation *file* (as design source is fine): model/vectors/zeta_rom.hex,
-   ntt_random_in.hex, ntt_random_exp.hex. Set top for sim = tb_ntt_top (or tb_butterfly).
-   NOTE: tb uses $readmemh("zeta_rom.hex") - in GUI, right-click sim set ->
-   "Simulation top" works if hex files are in <project>.sim/sim_1/behav/xsim dir;
-   easiest: copy the 3 hex files there before Run Simulation (or change $readmemh
-   to absolute path temporarily for demo only, revert after).
+   Add Simulation Sources: tb/tb_barrett.v, tb/tb_fqmul.v, tb/tb_butterfly.v,
+   tb/tb_ntt_top.v. Add the hex files: model/vectors/zeta_rom.hex,
+   ntt_random_in.hex, ntt_random_exp.hex. Set the simulation top as needed.
+   $readmemh resolves relative to <project>.sim/sim_1/behav/xsim/; copy the
+   three hex files there before running.
 
-Demo A - fqmul/butterfly (fast, 300 ns, best for explaining):
+Demo A - fqmul and butterfly:
 3. Flow Navigator -> Simulation -> Run Simulation -> Run Behavioral Simulation.
-4. In Scope window select tb instance; add to wave: clk, a, b, z, mode_ct,
-   valid_in, a2, b2, valid_out (butterfly) or a,b,r (fqmul).
-5. Run: "Run All" (play icon). Wave shows: inputs change -> 2 clocks -> valid_out=1
-   with a2,b2 stable. Tcl console shows: "TB_BUTTERFLY PASS" / "TB_FQMUL PASS".
-   Competency lines: point at 2-cycle pipe (cursor measure), toggle mode_ct 1->0
-   and re-run to show CT vs GS sharing one multiplier; open fqmul.v USE_DSP param
-   and state V1..V4 knob (DSP vs LUT, same PASS).
+4. Add to the wave window: clk, a, b, z, mode_ct, valid_in, a2, b2, valid_out
+   (butterfly) or a, b, r (fqmul).
+5. Run All. The wave shows inputs, then valid_out after 2 clocks with stable
+   a2, b2. The Tcl console prints:
+     TB_FQMUL PASS: DSP==LUT on all vectors (33310 checks)
+     TB_BUTTERFLY PASS: CT+GS match model.py
+   Point out the 2-cycle pipeline (cursor measurement), switch mode_ct 1 -> 0
+   to show CT/GS sharing one multiplier, and show the USE_DSP parameter that
+   selects the V1..V4 multiplier knob.
 
-Demo B - full NTT (the headline, ~18.6 us sim):
-6. Set sim top = tb_ntt_top. Re-run Behavioral Simulation.
-7. Add to wave: start, done, trig, cycles, dut.len, dut.blk, dut.zeta_ptr,
-   dut.ram[0], dut.ram[1], dut.ram[128].
-   Run All -> Tcl shows "TB_NTT_TOP PASS: 256/256 fwd match, cycles=925".
-8. Zoom: TRIG high window = one NTT (measure with cursors: 925 clocks @20ns = 18.5us
-   at 50MHz sim clock = board clock; sim now matches ntt.xdc). Step through first pairs:
-   dut.len=128 with zeta_ptr=1 constant whole layer, then len=64 zeta 2,3...
-   This narrates the 7-layer FSM + in-place RAM story in one screen.
-9. Correctness proof (say aloud): vectors come from model.py (Step 2), 6 cases,
-   TB compares all 256 outputs; console PASS + zero MISMATCH lines; cycles Counter
-   is the same number later used in E = P x cycles/Fmax.
+Demo A2 - exhaustive Barrett reducer (~14 s):
+6. Set the simulation top to tb_barrett and Run All. Expected:
+     TB_BARRETT PASS: exhaustive 11075585/11075585 values
+   The testbench sweeps every possible product of two 12-bit coefficients and
+   compares the shift-add reducer against %. barrett.v contains no % and no
+   divider; mu = 5039 and q = 3329 are shift-add trees. The divider exists only
+   in the testbench, as the golden oracle.
 
-If asked "how do you know model.py is right": model poly_mul_ntt == schoolbook
-O(n^2) negacyclic oracle on 6/6 cases (run gen_vectors.py live), and zeta order
-matches pq-crystals ntt.c tree[] (plain form, Montgomery divided out - see comment).
+Demo B - full NTT (~18.6 us simulated):
+7. Set the simulation top to tb_ntt_top and Run All. Expected:
+     NTT fwd done at 18630000, cycles=925 trig=0
+     TB_NTT_TOP PASS: 256/256 fwd match, cycles=925
+     TB_RD_PORT PASS: 256/256 via rd_data
+     TB_INVTT_TOP PASS: 256/256 inv roundtrip match
+8. Add to the wave: start, done, trig, cycles, dut.len, dut.blk, dut.zeta_ptr,
+   dut.ram[0], dut.ram[1], dut.ram[128]. Zoom on the trig window: 925 clocks
+   at 20 ns = 18.5 us. Step through the first pairs: len=128 with zeta_ptr=1
+   for the whole layer, then len=64 with zeta 2,3, ... This shows the 7-layer
+   FSM and the in-place RAM.
+9. Correctness: the vectors come from model.py, the testbench compares all 256
+   outputs, and cycles is the same counter used in E = P x 925/Fmax. The model
+   is checked against a schoolbook negacyclic oracle in gen_vectors.py.
 
-Timing: Demo A ~1 min, Demo B ~3 min. Always run Demo A first (fast, robust).
-
-Demo C - Step 7 SAIF power (V1 in ntt_acc, your hands, ~10 min)
---------------------------------------------------------------
-Note: use a FUNCTIONAL gate-level sim (no SDF) for activity. Post-implementation
-TIMING sim (SDF) in XSim shows deterministic 9-67/256 mismatch artifacts that depend
-on delay corner, although static timing closes with +6.4 ns slack at 50 MHz and the
-functional netlist sim passes 256/256 - an XSim annotation artifact, see REPRODUCE.txt.
+Demo C - SAIF power for V1 (~10 min):
 10. Copy ntt_random_in.hex, ntt_random_exp.hex, zeta_rom.hex into
-    <project>.sim/sim_1/behav/xsim/ BEFORE running (TB $readmemh; else 256/256 fails).
-11. Flow Navigator -> Simulation -> Run Simulation -> Run Post-Synthesis Functional
-    Simulation. Console should show: TB_RD_PORT PASS: 256/256 via rd_data and
-    TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=925.
-12. Start the run fresh and, at time 0 in the Tcl console:
-      open_saif <ABS_PATH>/ntt_acc_V1.saif     ;# any local path
+    <project>.sim/sim_1/behav/xsim/ before running.
+11. Run Post-Synthesis Functional Simulation (not timing/SDF). Expected:
+      TB_RD_PORT PASS: 256/256 via rd_data
+      TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=925
+12. At time 0, in the Tcl console:
+      open_saif <ABS_PATH>/ntt_v1.saif
       log_saif [get_objects -r /tb_ntt_top/dut/*]
       run 19500ns
       close_saif
       run all
-    (~1 min extra for SAIF logging.)
-13. Open the SYNTHESIZED design (or routed.dcp) and annotate:
-      read_saif -strip_path tb_ntt_top/dut <same path>/ntt_acc_V1.saif
+13. Open the synthesized design (or routed.dcp) and annotate:
+      read_saif -strip_path tb_ntt_top/dut <same path>/ntt_v1.saif
       report_power
-    Expect Total On-Chip Power ~0.184 W (dynamic ~0.078 W) vs vectorless 0.224 W,
-    Confidence: High, nets matched ~43%. This is the Level-B row in results.csv.
-14. If asked why not timing sim: show timing.rpt WNS +6.396 ns (routed, 50 MHz) and
-    the functional-sim PASS - the SDF-run mismatches are a simulator delay-model
-    artifact (deterministic, corner-dependent), not a hardware timing failure.
+    Expected for V1: total on-chip power around 0.18 W (dynamic around 0.08 W),
+    versus about 0.22 W vectorless. The exact values are in results.csv.
+14. Why not timing simulation: the routed design closes timing at 50 MHz, and
+    the functional gate-level netlist passes 256/256. XSim SDF-annotated runs
+    show deterministic capture mismatches (9-67/256) that depend on the delay
+    corner; that is an annotation artifact, so activity is taken from the
+    passing functional run.

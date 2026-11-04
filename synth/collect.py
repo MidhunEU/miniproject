@@ -1,6 +1,7 @@
 """collect.py - parse Vivado reports into results.csv + ASSERT knob effects.
 Run from synth/ (or anywhere: paths are script-relative). Fmax = 1/(20ns - WNS).
-T = 925/Fmax. E_A = P_vec*T (Level-A vectorless); SAIF columns from power_saif.rpt.
+T = 925/Fmax. E_A = P_vec*T (Level-A vectorless). SAIF columns come from
+power_saif.rpt and stay blank until ./saif_power.sh has run.
 """
 import re, os, csv, sys
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")

@@ -1,6 +1,6 @@
-"""Golden model for ML-KEM NTT - Step 2 MODEL.
+"""Golden model for the ML-KEM NTT.
 Plain-arithmetic version (% 3329) of FIPS 203 Algs 8/9/10 + pq-crystals ntt.c.
-No Montgomery domain: functionally identical polynomial product, readable for BTech.
+No Montgomery domain: functionally identical polynomial product, readable.
 Zeta table = reference signed table converted via % Q (values match ref C).
 """
 Q = 3329

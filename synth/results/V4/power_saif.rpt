@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Wed Nov  4 13:59:45 2026
-| Host             : Pasokon running 64-bit Pop!_OS 24.04 LTS
-| Command          : report_power -file /home/midhun/projects/miniproject/synth/results/V4/power_saif.rpt
+| Date             : Wed Nov  4 15:35:57 2026
+| Host         : <host> running 64-bit Linux
+| Command          : report_power -file <repo>/synth/results/V4/power_saif.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed
@@ -29,20 +29,20 @@ Table of Contents
 1. Summary
 ----------
 
-+--------------------------+--------------------------------------+
-| Total On-Chip Power (W)  | 0.184                                |
-| Design Power Budget (W)  | Unspecified*                         |
-| Power Budget Margin (W)  | NA                                   |
-| Dynamic (W)              | 0.079                                |
-| Device Static (W)        | 0.106                                |
-| Effective TJA (C/W)      | 11.5                                 |
-| Max Ambient (C)          | 82.9                                 |
-| Junction Temperature (C) | 27.1                                 |
-| Confidence Level         | High                                 |
-| Setting File             | ---                                  |
-| Simulation Activity File | /tmp/opencode/ts_final/v4run/V4.saif |
-| Design Nets Matched      | 44%   (8881/20161)                   |
-+--------------------------+--------------------------------------+
++--------------------------+-----------------------------+
+| Total On-Chip Power (W)  | 0.190                       |
+| Design Power Budget (W)  | Unspecified*                |
+| Power Budget Margin (W)  | NA                          |
+| Dynamic (W)              | 0.084                       |
+| Device Static (W)        | 0.106                       |
+| Effective TJA (C/W)      | 11.5                        |
+| Max Ambient (C)          | 82.8                        |
+| Junction Temperature (C) | 27.2                        |
+| Confidence Level         | High                        |
+| Setting File             | ---                         |
+| Simulation Activity File | /tmp/ntt_saif/v4run/V4.saif |
+| Design Nets Matched      | 44%   (8766/20034)          |
++--------------------------+-----------------------------+
 * Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
 
 
@@ -53,16 +53,16 @@ Table of Contents
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
 | Clocks         |     0.018 |        3 |       --- |             --- |
-| Slice Logic    |     0.024 |    19588 |       --- |             --- |
-|   LUT as Logic |     0.023 |    12257 |     53200 |           23.04 |
+| Slice Logic    |     0.026 |    19526 |       --- |             --- |
+|   LUT as Logic |     0.025 |    12251 |     53200 |           23.03 |
 |   F7/F8 Muxes  |    <0.001 |     3072 |     53200 |            5.77 |
-|   CARRY4       |    <0.001 |      170 |     13300 |            1.28 |
-|   Register     |    <0.001 |     3526 |    106400 |            3.31 |
+|   CARRY4       |    <0.001 |      145 |     13300 |            1.09 |
+|   Register     |    <0.001 |     3479 |    106400 |            3.27 |
 |   Others       |     0.000 |       12 |       --- |             --- |
-| Signals        |     0.035 |     9994 |       --- |             --- |
+| Signals        |     0.038 |     9938 |       --- |             --- |
 | I/O            |     0.002 |       58 |       125 |           46.40 |
 | Static Power   |     0.106 |          |           |                 |
-| Total          |     0.184 |          |           |                 |
+| Total          |     0.190 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -72,7 +72,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.084 |       0.077 |      0.008 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.090 |       0.082 |      0.008 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.011 |       0.000 |      0.010 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -148,9 +148,9 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.079 |
-|   u_bf            |     0.038 |
-|     u_mul         |     0.037 |
+| ntt_top           |     0.084 |
+|   u_bf            |     0.040 |
+|     u_mul         |     0.040 |
 |       g_lut.u_red |     0.002 |
 +-------------------+-----------+
 

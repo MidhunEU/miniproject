@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Sun Oct 18 12:31:25 2026
-| Host             : Pasokon running 64-bit Pop!_OS 24.04 LTS
-| Command          : report_power -file ./results/V1/power_vectorless.rpt
+| Date             : Wed Nov  4 14:52:00 2026
+| Host         : <host> running 64-bit Linux
+| Command          : report_power -file <repo>/synth/results/V1/power_vectorless.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed
@@ -30,10 +30,10 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.224        |
+| Total On-Chip Power (W)  | 0.221        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.118        |
+| Dynamic (W)              | 0.115        |
 | Device Static (W)        | 0.106        |
 | Effective TJA (C/W)      | 11.5         |
 | Max Ambient (C)          | 82.4         |
@@ -53,18 +53,18 @@ Table of Contents
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
 | Clocks         |     0.018 |        3 |       --- |             --- |
-| Slice Logic    |     0.037 |    19048 |       --- |             --- |
-|   LUT as Logic |     0.035 |    11875 |     53200 |           22.32 |
+| Slice Logic    |     0.035 |    18843 |       --- |             --- |
+|   LUT as Logic |     0.033 |    11746 |     53200 |           22.08 |
 |   F7/F8 Muxes  |     0.001 |     3060 |     53200 |            5.75 |
-|   Register     |    <0.001 |     3416 |    106400 |            3.21 |
-|   CARRY4       |    <0.001 |      132 |     13300 |            0.99 |
-|   Others       |     0.000 |       16 |       --- |             --- |
-| Signals        |     0.053 |     9640 |       --- |             --- |
+|   Register     |    <0.001 |     3423 |    106400 |            3.22 |
+|   CARRY4       |    <0.001 |       94 |     13300 |            0.71 |
+|   Others       |     0.000 |       18 |       --- |             --- |
+| Signals        |     0.052 |     9464 |       --- |             --- |
 | Block RAM      |    <0.001 |      0.5 |       140 |            0.36 |
-| DSPs           |     0.001 |        2 |       220 |            0.91 |
+| DSPs           |     0.002 |        4 |       220 |            1.82 |
 | I/O            |     0.009 |       58 |       125 |           46.40 |
 | Static Power   |     0.106 |          |           |                 |
-| Total          |     0.224 |          |           |                 |
+| Total          |     0.221 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -74,7 +74,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.117 |       0.109 |      0.008 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.114 |       0.106 |      0.008 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.011 |       0.001 |      0.011 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -150,12 +150,12 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.118 |
-|   u_bf            |     0.052 |
-|     u_mul         |     0.052 |
+| ntt_top           |     0.115 |
+|   u_bf            |     0.051 |
+|     u_mul         |     0.051 |
 |       g_dsp.u_red |     0.002 |
-|   u_sc            |     0.008 |
-|     g_dsp.u_red   |     0.002 |
+|   u_sc            |     0.007 |
+|     g_dsp.u_red   |     0.004 |
 +-------------------+-----------+
 
 
