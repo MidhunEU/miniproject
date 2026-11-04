@@ -1,0 +1,15 @@
+# Vivado droppings - regenerate via documented flows, never commit
+.Xil/
+*.jou
+*.log
+*.str
+*.pb
+xsim.dir/
+# generated in synth/ by synth_one.tcl (source copies live in model/vectors/)
+/synth/zeta_rom.hex
+/synth/ram_init.hex
+# large checkpoints (16MB+ each) - keep runs reproducible from TCL instead
+*.dcp
+# python cache
+__pycache__/
+clockInfo.txt

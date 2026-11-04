@@ -1,0 +1,158 @@
+NTT MINI-PROJECT - REPRODUCE LOG (append as you go)
+================================================
+Target: xc7z020clg400-1 (Zynq-7000, PL-only). Tool: Vivado 2026.1.
+On Ubuntu, if the xsim link step fails:
+  export LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+
+--- Step 1 SPEC ---
+  Final artifacts checked in: doc/spec.pdf, doc/ntt_block_diagram.png,
+  doc/ntt_flowchart.png (q=3329 n=256, 7 layers, CT/GS, zeta, FSM, V1..V4).
+  One-off generator scripts were scratch; the checked-in artifacts are the record.
+
+--- Step 2 MODEL (golden, plain %3329, no Montgomery) ---
+  cd <repo-root>            # e.g. ~/projects/miniproject
+  python3 model/gen_vectors.py
+  expected: "vectors ok: 6/6 polymul agree with naive oracle"
+  -> model/vectors/ : 26 .hex (ntt/invntt x6 cases, poly_b_fixed, zeta_rom) + manifest.json
+  zeta derivation: zeta[i] = 17^tree[i] mod 3329 (tree = ntt.c bit-reversal order),
+  plain form (ref C stores zeta*R Montgomery; divided out here, noted in model.py).
+  self-checks inside: invntt(ntt(a))==a ; poly_mul_ntt==poly_mul_naive (negacyclic mod x^256+1).
+
+--- Step 3 RTL (Verilog-2001, Vivado-clean) ---
+  files: rtl/barrett.v rtl/fqmul.v rtl/butterfly.v rtl/ntt_top.v
+         tb/tb_fqmul.v tb/tb_butterfly.v tb/tb_ntt_top.v
+  batch sim from repo root (workdir must contain zeta_rom.hex + ntt_random_in/exp.hex):
+  REPO=$(pwd)
+  mkdir -p /tmp/opencode/simwork
+  cp model/vectors/{zeta_rom,ntt_random_in,ntt_random_exp}.hex /tmp/opencode/simwork/
+  cd /tmp/opencode/simwork
+  export LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+  xvlog "$REPO"/rtl/barrett.v "$REPO"/rtl/fqmul.v "$REPO"/tb/tb_fqmul.v
+  xelab tb_fqmul -s tb_fqmul_sim
+  xsim tb_fqmul_sim --runall --onfinish quit
+  expected: "TB_FQMUL PASS: DSP==LUT on all vectors"
+  xvlog "$REPO"/rtl/barrett.v "$REPO"/rtl/fqmul.v "$REPO"/rtl/butterfly.v "$REPO"/tb/tb_butterfly.v
+  xelab tb_butterfly -s tb_bf_sim
+  xsim tb_bf_sim --runall --onfinish quit
+  expected: "TB_BUTTERFLY PASS: CT+GS match model.py"
+  xvlog "$REPO"/rtl/barrett.v "$REPO"/rtl/fqmul.v "$REPO"/rtl/butterfly.v "$REPO"/rtl/ntt_top.v "$REPO"/tb/tb_ntt_top.v
+  xelab tb_ntt_top -s tb_ntt_sim
+  xsim tb_ntt_sim --runall --onfinish quit
+  expected: "TB_NTT_TOP PASS: 256/256 fwd match, cycles=925" (fwd),
+  "TB_RD_PORT PASS: 256/256 via rd_data" (port readout) and
+  "TB_INVTT_TOP PASS: 256/256 inv roundtrip match" (inverse)
+  bugs fixed (record): (1) zeta_ptr lagged one at layer end -> step past last-used zeta;
+  (2) GS sign: ref is b2=(b-a)*z, was (a-b)*z in butterfly+tb+model gs() helper (model invntt() itself was correct).
+
+--- Step 4 GUI WAVEFORMS (demo / viva) ---
+  See "VIVADO GUI STEPS" section below (also in doc/gui_steps.txt).
+
+--- Step 5+ (dated entries below; older entries kept as history) ---
+
+--- GUI runs (2026-10-13, project ~/projects/ntt_acc, Vivado 2026.1, xc7z020clg400-1) ---
+  tb_butterfly behav sim: "TB_BUTTERFLY PASS: CT+GS match model.py" ($finish 355ns).
+  tb_ntt_top behav sim: "TB_NTT_TOP PASS: 256/256 match, cycles=925" ($finish 9315ns).
+  GUI link fix: launch vivado from terminal with LIBRARY_PATH set (see top of file);
+  hex files copied to ntt_acc.sim/sim_1/behav/xsim/ (zeta_rom, ntt_random_in/exp).
+
+--- Step 5 SYNTH, retroactive log (Oct 13 + Oct 16, unified Oct 16) ---
+  Oct 13 (older MEM_STYLE-param RTL): constraints.xdc + run_one.tcl,
+    vivado -mode batch -source run_one.tcl -tclargs <USE_DSP> <block|distributed> <TAG>
+    V1 DSP+BRAM: 11876 LUT / 2 DSP / ~0.225W vectorless
+    V2 LUT+BRAM: 12161 LUT / 0 DSP / ~0.222W vectorless   (knobs confirmed real)
+    Archived, provenance only: synth/archive/oct13-flow/ (README.txt inside).
+  Oct 16 (flow of record): ntt.xdc (50MHz, no board pins yet) + synth_one.tcl:
+    vivado -mode batch -source synth_one.tcl -tclargs <V1..V4> <USE_DSP 1/0> <BRAM 1/0>
+    MEM knob then COEFF_BRAM define + rd_addr/rd_data ports
+    (superseded by the REDO entry below: COEFF_BRAM was removed; ROM_BRAM is the knob).
+    results/V1 (DSP+BRAM): 11875 LUT / 2 DSP / 0.5 BRAM / 0.226W vectorless.
+  Unification Oct 16: one flow (synth_one.tcl+ntt.xdc), one results/V{1..4}/ layout,
+    collect.py parses util/timing/power + ASSERTS knobs (BRAM parsed as float: "0.5" tile).
+    python3 collect.py  -> results/results.csv  (needs V1..V4 present)
+  Remaining then: run V2,V3,V4 via ./run_all.sh, then Power-B SAIF (all done - see below).
+  Droppings policy: .gitignore covers .Xil/ *.jou *.log *.dcp xsim.dir/ __pycache__/.
+
+--- TB update Oct 16: rd_data readout check ---
+  tb_ntt_top now drives rd_addr and checks ram[0,127,255] via port.
+  Re-ran all batch sims Oct 16 (current files):
+    TB_NTT_TOP PASS 256/256 cycles=925 + TB_RD_PORT PASS
+    TB_BUTTERFLY PASS + TB_FQMUL PASS (DSP==LUT)
+
+--- Step 5 REDO Oct 16: MEM knob root-caused + all-V rebuild ---
+  Finding: V1==V3 / V2==V4 bit-identical; Synth 8-4767 in vivado logs: coeff
+  `ram` is 2R+2W multi-port -> registers in ALL variants (unmappable to BRAM/DRAM).
+  The 0.5 BRAM tile everywhere was the zeta ROM. MEM knob as designed was void.
+  Fix (smallest honest knob): zeta ROM placement via ROM_BRAM define
+    (V1,V2 block / V3,V4 distributed); coeff reg-file disclosed constant in RTL note.
+  Also fixed: collect.py BRAM float parse ("0.5" tile) + clk-row WNS regex.
+  Rebuilt V1..V4 via synth_one.tcl (Vivado 2026.1, xc7z020clg400-1, ntt.xdc 50MHz):
+    V1 DSP+BRAMrom: 11875 LUT 3416 FF 2 DSP 0.5 BRAM Fmax73.5 T12.58us P0.224W E_A2.819uJ
+    V2 LUT+BRAMrom: 12159 LUT 3509 FF 0 DSP 0.5 BRAM Fmax72.1 T12.83us P0.224W E_A2.874uJ
+    V3 DSP+distROM: 12197 LUT 3420 FF 2 DSP 0.0 BRAM Fmax69.1 T13.39us P0.222W E_A2.973uJ
+    V4 LUT+distROM: 12257 LUT 3526 FF 0 DSP 0.0 BRAM Fmax72.8 T12.70us P0.224W E_A2.844uJ
+  collect.py ASSERTS PASS (both knobs real) -> synth/results/results.csv.
+  Note: vectorless P nearly flat (0.222-0.224W) - tool guessing toggles; ranking
+  currently timing-driven. Level-B SAIF power is what can separate them honestly.
+  Droppings cleaned (.Xil, vivado journals); .gitignore covers future ones.
+
+--- SESSION STATE (current) ---
+  /tmp/opencode/* is SCRATCH (sim workdir, debug TBs, gen scripts). /tmp is
+  wiped on reboot - that is fine, nothing of record lived there. Recreate with:
+    REPO=~/projects/miniproject
+    mkdir -p /tmp/opencode/simwork
+    cp $REPO/model/vectors/{zeta_rom,ntt_random_in,ntt_random_exp}.hex /tmp/opencode/simwork/
+  Everything of record is in the repo (~/projects/miniproject); the spec and
+  diagrams are checked in under doc/.
+  Status: steps 1-7 done in batch (V1 also reproduced hands-on in GUI by user).
+    Step 7 SAIF power: synth/saif_power.sh; results/V*/power_saif.rpt + V*.saif.gz;
+    all 4 variants PASS 256/256 forward via rd_data, cycles=925.
+  NEXT (user hands-on, optional): GUI Demo C in doc/gui_steps.txt - functional
+    gate-level sim + read_saif + report_power in ntt_acc (~0.184 W V1).
+  Step 8 board: blocked on institutional permission. Step 9 report: pending.
+
+--- SESSION Oct 17 PM (step 7 executed in batch + SDF investigation) ---
+  TB clock fixed #5 -> #10 (20ns = 50MHz, matches ntt.xdc); RD_DLY=25 under NETLIST_SIM.
+  doc/gui_steps.txt updated (925 clk = 18.5us @20ns; Demo B ~18.6us sim).
+  Behavioral re-verified: PASS 256/256, cycles=925.
+  Step 7 flow (scripted in synth/saif_power.sh): routed.dcp -> write_verilog -mode timesim ->
+    xvlog -d NETLIST_SIM -> xelab -> xsim [open_saif; log_saif [get_objects -r
+    /tb_ntt_top/dut/*]; run 19500ns (NTT only; excludes readout); close_saif; run all]
+    -> read_saif -strip_path tb_ntt_top/dut -> report_power.
+  FINDING (SDF): SDF-annotated xsim shows deterministic capture artifacts:
+    --sdfmax / --sdftyp 67/256 fails, --sdfmin 9/256, NO SDF = PASS 256/256.
+    Localized with per-cycle net dumps (XSim needs get_objects-resolved names; escaped
+    \name_n_0_[i] nets fail if hardcoded): ONE butterfly (a=447,b=435,z=ZETAS[6]=1897)
+    wrote a' + 0x600; t went 2932 -> 1139. WNS +5.5..6.4ns @50MHz => NOT a real timing
+    failure; it is an XSim delay-annotation artifact. DECISION: SAIF/power uses the
+    passing unannotated gate-level run (documented; same as many activity-estimation flows).
+  FIXES for the V2..V4 batch:
+    (1) V2..V4 routed.dcp predated the RAM_INIT change -> re-synth via synth_one.tcl
+        (area/timing IDENTICAL, collect.py asserts pass);
+    (2) TB $readmemh needs ntt_random_{in,exp}.hex + zeta_rom.hex in the xsim working
+        dir (batch dirs lacked them -> 256/256 spurious fails).
+  RESULT (all 4 PASS 256/256 fwd via rd_data, cycles=925, SAIF window 0-19.5us; Confidence High):
+    V1 0.184W (dyn 0.078) E_saif 2.32uJ | V2 0.185W (0.080) 2.37uJ
+    V3 0.191W (0.086) 2.56uJ | V4 0.184W (0.079) 2.34uJ   (nets matched 40-49%)
+    vs vectorless 0.222-0.224W (tool overestimates, as expected).
+  results.csv now has P_saif_W/E_saif_uJ (collect.py parses power_saif.rpt);
+  results/V*/V*.saif.gz + power_saif.rpt archived; synth/saif_power.sh reproduces all.
+  GUI (user hands - see doc/gui_steps.txt Demo C): SAIF from Post-Synthesis FUNCTIONAL
+    sim (no SDF); copy the 3 hex files into <project>.sim/sim_1/behav/xsim first.
+    Expected: PASS 256/256 and ~0.184W for V1 after read_saif + report_power.
+  Status now: steps 1-7 done (batch). Step 8 board still blocked on
+  permission. Step 9 report pending.
+
+--- AUDIT 2026-11-04: netlist TB check was vacuous + repo cleanup ---
+  FOUND: in tb_ntt_top.v the rd_data readout loop sat inside `ifndef NETLIST_SIM`,
+  so the netlist PASS line tested rdfails/fwd_fails that were never updated - it
+  printed PASS without comparing anything. FIX: the 256-point port sweep now runs
+  in both sims; netlist PASS requires rdfails==0. Re-ran V1 gate-level (no SDF):
+  TB_RD_PORT PASS + TB_NTT_TOP NETLIST PASS (real comparison), done at 19.25us.
+  Re-ran all 4 Step-7 SAIFs with the fixed TB; SAIF window tightened to 0-19.5us
+  (NTT only; readout sweep excluded). New Level-B numbers in results.csv:
+    V1 0.184W 2.32uJ | V2 0.185W 2.37uJ | V3 0.191W 2.56uJ | V4 0.184W 2.34uJ
+  Also: spec.pdf + diagrams moved into doc/ (repo self-contained); stale
+  ~/miniproject paths replaced; saif_power.sh (was step7_saif.sh) resolves
+  glbl.v from PATH; run_all.sh +x and CWD-independent; synth_one.tcl normalizes
+  its root; .gitignore covers synth-generated hex copies; text normalized to
+  ASCII; overflow corners added to tb_butterfly (a+b > 4096).

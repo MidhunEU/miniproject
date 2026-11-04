@@ -1,0 +1,14 @@
+{
+  "q": 3329,
+  "n": 256,
+  "cases": [
+    "random",
+    "all_max",
+    "impulse_0",
+    "impulse_128",
+    "ramp",
+    "sparse_alt"
+  ],
+  "checks_passed": 6,
+  "zeta_depth": 128
+}

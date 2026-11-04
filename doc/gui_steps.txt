@@ -1,0 +1,69 @@
+VIVADO GUI - show waveforms + prove correctness (viva/demo)
+=============================================================
+Prep (once):
+1. Open Vivado 2026.1. New Project -> RTL Project, name ntt_demo, no sources yet.
+   Part: xc7z020clg400-1.
+2. Add Design Sources: rtl/barrett.v, rtl/fqmul.v, rtl/butterfly.v, rtl/ntt_top.v.
+   Add Simulation Sources: tb/tb_fqmul.v, tb_butterfly.v, tb_ntt_top.v.
+   Add Simulation *file* (as design source is fine): model/vectors/zeta_rom.hex,
+   ntt_random_in.hex, ntt_random_exp.hex. Set top for sim = tb_ntt_top (or tb_butterfly).
+   NOTE: tb uses $readmemh("zeta_rom.hex") - in GUI, right-click sim set ->
+   "Simulation top" works if hex files are in <project>.sim/sim_1/behav/xsim dir;
+   easiest: copy the 3 hex files there before Run Simulation (or change $readmemh
+   to absolute path temporarily for demo only, revert after).
+
+Demo A - fqmul/butterfly (fast, 300 ns, best for explaining):
+3. Flow Navigator -> Simulation -> Run Simulation -> Run Behavioral Simulation.
+4. In Scope window select tb instance; add to wave: clk, a, b, z, mode_ct,
+   valid_in, a2, b2, valid_out (butterfly) or a,b,r (fqmul).
+5. Run: "Run All" (play icon). Wave shows: inputs change -> 2 clocks -> valid_out=1
+   with a2,b2 stable. Tcl console shows: "TB_BUTTERFLY PASS" / "TB_FQMUL PASS".
+   Competency lines: point at 2-cycle pipe (cursor measure), toggle mode_ct 1->0
+   and re-run to show CT vs GS sharing one multiplier; open fqmul.v USE_DSP param
+   and state V1..V4 knob (DSP vs LUT, same PASS).
+
+Demo B - full NTT (the headline, ~18.6 us sim):
+6. Set sim top = tb_ntt_top. Re-run Behavioral Simulation.
+7. Add to wave: start, done, trig, cycles, dut.len, dut.blk, dut.zeta_ptr,
+   dut.ram[0], dut.ram[1], dut.ram[128].
+   Run All -> Tcl shows "TB_NTT_TOP PASS: 256/256 fwd match, cycles=925".
+8. Zoom: TRIG high window = one NTT (measure with cursors: 925 clocks @20ns = 18.5us
+   at 50MHz sim clock = board clock; sim now matches ntt.xdc). Step through first pairs:
+   dut.len=128 with zeta_ptr=1 constant whole layer, then len=64 zeta 2,3...
+   This narrates the 7-layer FSM + in-place RAM story in one screen.
+9. Correctness proof (say aloud): vectors come from model.py (Step 2), 6 cases,
+   TB compares all 256 outputs; console PASS + zero MISMATCH lines; cycles Counter
+   is the same number later used in E = P x cycles/Fmax.
+
+If asked "how do you know model.py is right": model poly_mul_ntt == schoolbook
+O(n^2) negacyclic oracle on 6/6 cases (run gen_vectors.py live), and zeta order
+matches pq-crystals ntt.c tree[] (plain form, Montgomery divided out - see comment).
+
+Timing: Demo A ~1 min, Demo B ~3 min. Always run Demo A first (fast, robust).
+
+Demo C - Step 7 SAIF power (V1 in ntt_acc, your hands, ~10 min)
+--------------------------------------------------------------
+Note: use a FUNCTIONAL gate-level sim (no SDF) for activity. Post-implementation
+TIMING sim (SDF) in XSim shows deterministic 9-67/256 mismatch artifacts that depend
+on delay corner, although static timing closes with +6.4 ns slack at 50 MHz and the
+functional netlist sim passes 256/256 - an XSim annotation artifact, see REPRODUCE.txt.
+10. Copy ntt_random_in.hex, ntt_random_exp.hex, zeta_rom.hex into
+    <project>.sim/sim_1/behav/xsim/ BEFORE running (TB $readmemh; else 256/256 fails).
+11. Flow Navigator -> Simulation -> Run Simulation -> Run Post-Synthesis Functional
+    Simulation. Console should show: TB_RD_PORT PASS: 256/256 via rd_data and
+    TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=925.
+12. Start the run fresh and, at time 0 in the Tcl console:
+      open_saif <ABS_PATH>/ntt_acc_V1.saif     ;# any local path
+      log_saif [get_objects -r /tb_ntt_top/dut/*]
+      run 19500ns
+      close_saif
+      run all
+    (~1 min extra for SAIF logging.)
+13. Open the SYNTHESIZED design (or routed.dcp) and annotate:
+      read_saif -strip_path tb_ntt_top/dut <same path>/ntt_acc_V1.saif
+      report_power
+    Expect Total On-Chip Power ~0.184 W (dynamic ~0.078 W) vs vectorless 0.224 W,
+    Confidence: High, nets matched ~43%. This is the Level-B row in results.csv.
+14. If asked why not timing sim: show timing.rpt WNS +6.396 ns (routed, 50 MHz) and
+    the functional-sim PASS - the SDF-run mismatches are a simulator delay-model
+    artifact (deterministic, corner-dependent), not a hardware timing failure.
