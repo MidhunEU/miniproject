@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Wed Nov  4 15:35:57 2026
-| Host         : <host> running 64-bit Linux
-| Command          : report_power -file <repo>/synth/results/V4/power_saif.rpt
+| Date             : Mon Nov 30 14:56:30 2026
+| Host             : Pasokon running 64-bit Pop!_OS 24.04 LTS
+| Command          : report_power -file /home/midhun/projects/miniproject/synth/results/V4/power_saif.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed
@@ -41,7 +41,7 @@ Table of Contents
 | Confidence Level         | High                        |
 | Setting File             | ---                         |
 | Simulation Activity File | /tmp/ntt_saif/v4run/V4.saif |
-| Design Nets Matched      | 44%   (8766/20034)          |
+| Design Nets Matched      | 55%   (12693/23150)         |
 +--------------------------+-----------------------------+
 * Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
 
@@ -52,15 +52,15 @@ Table of Contents
 +----------------+-----------+----------+-----------+-----------------+
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
-| Clocks         |     0.018 |        3 |       --- |             --- |
-| Slice Logic    |     0.026 |    19526 |       --- |             --- |
-|   LUT as Logic |     0.025 |    12251 |     53200 |           23.03 |
-|   F7/F8 Muxes  |    <0.001 |     3072 |     53200 |            5.77 |
-|   CARRY4       |    <0.001 |      145 |     13300 |            1.09 |
-|   Register     |    <0.001 |     3479 |    106400 |            3.27 |
-|   Others       |     0.000 |       12 |       --- |             --- |
-| Signals        |     0.038 |     9938 |       --- |             --- |
-| I/O            |     0.002 |       58 |       125 |           46.40 |
+| Clocks         |     0.017 |        3 |       --- |             --- |
+| Slice Logic    |     0.026 |    22738 |       --- |             --- |
+|   LUT as Logic |     0.025 |    13871 |     53200 |           26.07 |
+|   F7/F8 Muxes  |     0.001 |     3672 |     53200 |            6.90 |
+|   CARRY4       |    <0.001 |      100 |     13300 |            0.75 |
+|   Register     |    <0.001 |     3437 |    106400 |            3.23 |
+|   Others       |     0.000 |        8 |       --- |             --- |
+| Signals        |     0.039 |    12084 |       --- |             --- |
+| I/O            |     0.002 |       79 |       125 |           63.20 |
 | Static Power   |     0.106 |          |           |                 |
 | Total          |     0.190 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
@@ -149,8 +149,8 @@ Table of Contents
 | Name              | Power (W) |
 +-------------------+-----------+
 | ntt_top           |     0.084 |
-|   u_bf            |     0.040 |
-|     u_mul         |     0.040 |
+|   u_bf            |     0.039 |
+|     u_mul         |     0.039 |
 |       g_lut.u_red |     0.002 |
 +-------------------+-----------+
 

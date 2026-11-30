@@ -44,10 +44,20 @@ On Ubuntu, if the xsim link step fails:
   xelab tb_ntt_top -s tb_ntt_sim
   xsim tb_ntt_sim --runall --onfinish quit
   expected:
-    "NTT fwd done at 18630000, cycles=925 trig=0"
+    "NTT fwd done at 23770000, cycles=925 trig=0"
+    (the TB loads the 256 coefficients through wr_en first: 257 clocks =
+     5.14 us before START, so the absolute time is 5140000 + 18630000;
+     the cycles counter still reads 925 and is what E = P x T uses)
     "TB_NTT_TOP PASS: 256/256 fwd match, cycles=925"
     "TB_RD_PORT PASS: 256/256 via rd_data"
     "TB_INVTT_TOP PASS: 256/256 inv roundtrip match"
+
+  Full NTT across all 6 model vectors (random, all_max, impulse_0, impulse_128, ramp, sparse_alt):
+  cp "$REPO"/model/vectors/*.hex "$WORK"/
+  xvlog "$REPO"/rtl/barrett.v "$REPO"/rtl/fqmul.v "$REPO"/rtl/butterfly.v "$REPO"/rtl/ntt_top.v "$REPO"/tb/tb_ntt_all_vectors.v
+  xelab tb_ntt_all_vectors -s tb_all_sim
+  xsim tb_all_sim --runall --onfinish quit
+  expected: "TB_ALL_VECTORS PASS: 6/6 cases matched fwd + inv roundtrip"
 
 --- 3. Synthesis and implementation ---
   cd synth
@@ -72,16 +82,23 @@ On Ubuntu, if the xsim link step fails:
   cat synth/results/results.csv
 
   variant,LUT,FF,DSP,BRAM,WNS_ns,Fmax_MHz,T_us_925cyc,P_vec_W,E_A_uJ,P_saif_W,E_saif_uJ
-  V1,11746,3423,4,0.5,4.681,65.3,14.17,0.221,3.1316,0.184,2.6073
-  V2,12240,3484,0,0.5,6.124,72.1,12.835,0.227,2.9136,0.189,2.4259
-  V3,11874,3414,4,0.0,3.981,62.4,14.818,0.223,3.3043,0.188,2.7857
-  V4,12251,3479,0,0.0,4.344,63.9,14.482,0.226,3.2729,0.19,2.7515
+  V1,14366,3389,2,0.5,2.856,58.3,15.858,0.265,4.2024,0.195,3.0923
+  V2,14577,3440,0,0.5,4.582,64.9,14.262,0.273,3.8934,0.198,2.8238
+  V3,13335,3403,2,0.0,5.178,67.5,13.71,0.252,3.455,0.193,2.6461
+  V4,13871,3437,0,0.0,5.567,69.3,13.351,0.282,3.7648,0.19,2.5366
+
+  Placement and routing are seeded but not variance-controlled, so LUT counts
+  and WNS can move by a few percent between runs; the knob relations and the
+  ~4% power spread are the stable part, not the exact digits. The divider
+  baseline in synth/reducer_baseline/ was measured on an earlier RTL revision
+  and is an A/B of the reducer only.
 
   Notes on reading the CSV (also in README.md "Results"):
-  - SAIF power is flat (0.184..0.190 W, 3% spread) across all knobs.
-  - Vectorless power is ~20% high (0.221..0.227 W).
-  - Lowest energy is V2; highest Fmax is V2; fewest LUTs is V1.
-  - Every variant meets the 50 MHz constraint (WNS 3.981..6.124 ns).
+  - SAIF power is flat (0.190..0.198 W, 4% spread) across all knobs.
+  - Vectorless power is 30..48% high (0.252..0.282 W).
+  - Lowest energy and highest Fmax is V4; fewest LUTs is V3;
+    slowest and highest energy is V1.
+  - Every variant meets the 50 MHz constraint (WNS 2.856..5.567 ns).
 
   python3 synth/compare_reducers.py   # divider baseline vs shift-add Barrett
   (reads synth/reducer_baseline/results.csv; prints the divider vs Barrett table)

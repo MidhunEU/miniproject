@@ -19,11 +19,7 @@ read_verilog [glob $rtl/barrett.v $rtl/fqmul.v $rtl/butterfly.v $rtl/ntt_top.v]
 read_xdc $root/ntt.xdc
 set defines [list RAM_INIT]
 if {$use_bram} { lappend defines ROM_BRAM }
-if {[llength $defines] > 0} {
-  synth_design -top ntt_top -part $part -generic [list USE_DSP=$use_dsp] -verilog_define $defines
-} else {
-  synth_design -top ntt_top -part $part -generic [list USE_DSP=$use_dsp]
-}
+synth_design -top ntt_top -part $part -generic [list USE_DSP=$use_dsp] -verilog_define $defines
 opt_design
 place_design
 route_design

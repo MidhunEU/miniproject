@@ -11,7 +11,6 @@ module butterfly #(parameter Q = 3329, parameter USE_DSP = 1) (
     output wire        valid_out
 );
     wire [11:0] sum  = (a + b >= Q) ? (a + b - Q) : (a + b);
-    wire [11:0] diff = (a >= b) ? (a - b) : (a + Q - b); // (a-b) mod q
     wire [11:0] negdiff = (b >= a) ? (b - a) : (b + Q - a); // (b-a) mod q (GS per FIPS/ref: b2=(b-a)*z)
     wire [11:0] m_in = mode_ct ? b : negdiff;
     wire [11:0] m_out;

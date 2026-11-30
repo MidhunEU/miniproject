@@ -55,13 +55,19 @@ Variants:
 | Variant | Multiplier | Zeta ROM |
 |---|---|---|
 | V1 | DSP48 | BRAM |
-| V2 | LUT shift-add | BRAM |
+| V2 | LUT | BRAM |
 | V3 | DSP48 | distributed |
-| V4 | LUT shift-add | distributed |
+| V4 | LUT | distributed |
 
 The `USE_DSP` knob covers the whole `fqmul` datapath. In V1/V3 Vivado also
 absorbs the Barrett final subtract into a DSP48, so the reported DSP count is
 not the number of multipliers; V2/V4 keep all arithmetic in LUTs.
+
+`fqmul` computes `a * b` in every variant; the LUT variant is the same parallel
+multiplier with `use_dsp = "no"`, so Vivado infers it out of LUTs instead of
+serialising it into a shift-add chain. Shift-add logic exists only in the
+Barrett reducer, where the two constant multiplies really are expanded into
+shifts and adds.
 
 The coefficient RAM is 2-read/2-write and maps to registers on 7-series
 (Vivado Synth 8-4767), in every variant. That is a disclosed property of this
@@ -71,7 +77,8 @@ coefficient store.
 Forward NTT latency is 925 cycles (896 butterfly issues + 7 x 4 drain cycles
 + 1). INTT adds a 256-cycle scale pass. The readout port (`rd_addr`/`rd_data`)
 lets the gate-level testbench, and a future board flow, read the RAM without
-hierarchical pokes.
+hierarchical pokes, and the `wr_en`/`wr_addr`/`wr_data` port loads coefficients
+at run time, so a vector no longer has to be baked into the RAM init.
 
 ## Results
 
@@ -81,36 +88,47 @@ One routed result per variant on xc7z020clg400-1 at 20 ns target (50 MHz).
 
 | Variant | LUT | FF | DSP | BRAM | Fmax (MHz) | T (us) | P_vec (W) | P_SAIF (W) | E_SAIF (uJ) |
 |---|---|---|---|---|---|---|---|---|---|
-| V1 | 11746 | 3423 | 4 | 0.5 | 65.3 | 14.17 | 0.221 | 0.184 | 2.607 |
-| V2 | 12240 | 3484 | 0 | 0.5 | 72.1 | 12.835 | 0.227 | 0.189 | 2.426 |
-| V3 | 11874 | 3414 | 4 | 0.0 | 62.4 | 14.818 | 0.223 | 0.188 | 2.786 |
-| V4 | 12251 | 3479 | 0 | 0.0 | 63.9 | 14.482 | 0.226 | 0.190 | 2.752 |
+| V1 | 14366 | 3389 | 2 | 0.5 | 58.3 | 15.858 | 0.265 | 0.195 | 3.092 |
+| V2 | 14577 | 3440 | 0 | 0.5 | 64.9 | 14.262 | 0.273 | 0.198 | 2.824 |
+| V3 | 13335 | 3403 | 2 | 0.0 | 67.5 | 13.710 | 0.252 | 0.193 | 2.646 |
+| V4 | 13871 | 3437 | 0 | 0.0 | 69.3 | 13.351 | 0.282 | 0.190 | 2.537 |
+
+These numbers are from the present RTL, which differs from the first release in
+two ways: the INTT scale pass now reuses the CT/GS multiplier instead of
+instantiating a second `fqmul` (DSP 4 -> 2 in V1/V3), and coefficients can be
+loaded at run time through `wr_en`, which adds a third write source to the
+register-file coefficient RAM (+1.5k to +2.6k LUTs, +12% to +22%). Timing moved
+in both directions (V1 -7.0 MHz, V3 +5.1 MHz), so the earlier table is not
+directly comparable.
 
 Readings:
 
-- **SAIF power is flat across the knobs.** 0.184-0.190 W, a 3% spread, even
-  though the knobs move DSP, BRAM, and Fmax. The DSP48s and the half BRAM
-  tile are 4 of 220 and 0.5 of 140 of the available resources; on a device
-  this idle, swapping them for LUTs changes neither supply scale nor leakage.
-- **The vectorless estimate is 20% high.** 0.221-0.227 W vs 0.184-0.190 W
+- **SAIF power is flat across the knobs.** 0.190-0.198 W, a 4% spread, even
+  though the knobs move DSP, BRAM, and Fmax. Of that, 0.106 W is device static
+  in every variant; the DSP48s and the half BRAM tile are 2 of 220 and 0.5 of
+  140 of the available resources. On a device this idle, swapping them for LUTs
+  changes neither supply scale nor leakage.
+- **The vectorless estimate is 30-48% high.** 0.252-0.282 W vs 0.190-0.198 W
   SAIF. It assumes generic toggle rates and no activity shape, which for a
-  22%-utilized fabric over-reports dynamic power. It is still useful as a
+  27%-utilized fabric over-reports dynamic power. It is still useful as a
   pre-routing sanity check and is reported here because it is what the tool
   produces in the same run as area and timing.
-- **Ranking depends on the metric.** V2 has the lowest SAIF energy (2.43 uJ)
-  and the highest Fmax; V1 uses 4% fewer LUTs and no multiplier logic. The
-  smallest, the fastest, and the lowest-energy variants are not the same one.
-- **The memory knob is the weaker of the two.** Moving the zeta ROM to
-  distributed RAM (V1 -> V3, V2 -> V4) costs +0.18 uJ and +0.33 uJ of SAIF
-  energy respectively, and drops Fmax by 2.9 and 8.2 MHz. The BRAM tile it
-  frees is 0.5 of 140, against 4 of 220 DSPs in the multiplier knob, so the
-  memory knob buys very little and costs measurable timing.
-- **The multiplier knob trades LUTs for energy and speed.** Switching the
-  multiplier from LUT to DSP48 (V2 -> V1, V4 -> V3) removes 494 and 377 LUTs
-  (4.0% and 3.1% of V2's 12,240), but costs +0.18 uJ and +0.03 uJ of SAIF
-  energy and 1.5-6.8 MHz of Fmax. On a part this idle, spending a DSP48 to
+- **Ranking depends on the metric.** V4 has the lowest SAIF energy (2.54 uJ)
+  and the highest Fmax (69.3 MHz); V3 is the smallest (13,335 LUTs); V1 is
+  slowest and most energy-hungry. The smallest variant is not the lowest-energy
+  one.
+- **The memory knob is now the stronger of the two.** Moving the zeta ROM to
+  distributed RAM (V1 -> V3, V2 -> V4) removes 1031 and 706 LUTs, raises Fmax
+  by 9.2 and 4.4 MHz, and lowers SAIF energy by 0.45 and 0.29 uJ. This is the
+  reverse of the first release's result, where the BRAM ROM was cheaper; the
+  direction flipped after the coefficient RAM gained its `wr_en` write port.
+  The BRAM tile is 0.5 of 140, so nothing is won by keeping it.
+- **The multiplier knob still trades LUTs for energy and speed.** Switching the
+  multiplier from LUT to DSP48 (V2 -> V1, V4 -> V3) removes 211 and 536 LUTs
+  (1.4% and 3.9% of the LUT variants), but costs +0.27 uJ and +0.11 uJ of SAIF
+  energy and 6.6 and 1.8 MHz of Fmax. On a part this idle, spending a DSP48 to
   save LUTs does not pay for itself in energy.
-- All four variants meet the 50 MHz constraint with 3.98-6.12 ns of slack.
+- All four variants meet the 50 MHz constraint with 2.86-5.57 ns of slack.
 
 ## Reducer comparison
 
@@ -119,6 +137,12 @@ divider. The current design replaces it with the shift-add reducer above. Both
 flows are reproducible: the divider reports and source are checked into
 `synth/reducer_baseline/`, and `synth/compare_reducers.py` regenerates the
 table.
+
+These divider numbers were measured on the RTL revision **before** the shared
+butterfly and the `wr_en` load port were added, so the two rows of each pair
+differ only in the reducer: it is a clean A/B of the reduction, on that
+revision. They are not interchangeable with the current Results table, which
+was re-run from the present RTL.
 
 | Variant | LUT | DSP | Fmax (MHz) | P_SAIF (W) | E_SAIF (uJ) |
 |---|---|---|---|---|---|
@@ -221,7 +245,7 @@ On Ubuntu, if the xsim link step fails:
 
 - `model/` - golden model (plain `% 3329` Python) and 26 hex vectors.
 - `rtl/` - the design, start at `ntt_top.v`.
-- `tb/` - 4 self-checking testbenches; each prints PASS/FAIL with counts.
+- `tb/` - 5 self-checking testbenches; each prints PASS/FAIL with counts (includes full 6-vector sweep in `tb_ntt_all_vectors.v`).
 - `synth/` - one flow: `synth_one.tcl` + `ntt.xdc`; `run_all.sh` builds
   V1..V4; `saif_power.sh` produces the SAIF reports; `collect.py` parses them
   into `results/results.csv`. `reducer_baseline/` holds the divider variant

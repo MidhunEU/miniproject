@@ -1,7 +1,8 @@
 `timescale 1ns/1ps
 // tb_ntt_top.v - full 256-pt forward NTT (+ inverse NTT roundtrip) vs model.py hex.
-// Behavior sim: TB pokes dut.ram[] with ntt_random_in.hex, compares to ntt_random_exp.hex,
-// then pokes ntt_random_exp.hex back and checks the INTT roundtrip returns vin.
+// Behavior sim: TB loads ntt_random_in.hex through the wr_en/wr_addr/wr_data port
+// (no hierarchical poke), compares to ntt_random_exp.hex, then loads
+// ntt_random_exp.hex the same way and checks the INTT roundtrip returns vin.
 // Netlist sim (compile with -d NETLIST_SIM): no backdoor access - RAM is preloaded
 // by synthesis init (RAM_INIT define + ram_init.hex); forward outputs checked via rd_addr/rd_data port.
 // Flow: copy ntt_random_in.hex, ntt_random_exp.hex, zeta_rom.hex into run dir.
@@ -18,7 +19,15 @@ module tb_ntt_top;
     wire [31:0] cycles;
     reg [7:0] rd_addr=0;
     wire [11:0] rd_data;
-    ntt_top dut (.clk(clk),.rst(rst),.start(start),.mode_ct(mode_ct),.done(done),.trig(trig),.cycles(cycles),.rd_addr(rd_addr),.rd_data(rd_data));
+    reg wr_en=0;
+    reg [7:0] wr_addr=0;
+    reg [11:0] wr_data=0;
+    ntt_top dut (
+        .clk(clk),.rst(rst),.start(start),.mode_ct(mode_ct),
+        .done(done),.trig(trig),.cycles(cycles),
+        .wr_en(wr_en),.wr_addr(wr_addr),.wr_data(wr_data),
+        .rd_addr(rd_addr),.rd_data(rd_data)
+    );
     reg [11:0] vin [0:255];
     reg [11:0] vexp [0:255];
     integer i, k, fwd_fails=0, inv_fails=0, rdfails=0;
@@ -40,8 +49,12 @@ module tb_ntt_top;
 `endif
         rst=0; @(posedge clk);
 `ifndef NETLIST_SIM
-        // behavioral: backdoor-poke input RAM
-        for (i=0;i<256;i=i+1) dut.ram[i]=vin[i];
+        // test dynamic loading through the runtime write port
+        for (i=0;i<256;i=i+1) begin
+            @(posedge clk);
+            wr_en = 1; wr_addr = i[7:0]; wr_data = vin[i];
+        end
+        @(posedge clk); wr_en = 0;
 `endif
         // ---------- forward NTT ----------
         run_ntt(1);
@@ -74,7 +87,11 @@ module tb_ntt_top;
 `endif
         // ---------- inverse NTT roundtrip (behavioral only) ----------
 `ifndef NETLIST_SIM
-        for (i=0;i<256;i=i+1) dut.ram[i]=vexp[i];
+        for (i=0;i<256;i=i+1) begin
+            @(posedge clk);
+            wr_en = 1; wr_addr = i[7:0]; wr_data = vexp[i];
+        end
+        @(posedge clk); wr_en = 0;
         run_ntt(0);
         $display("INTT inv done");
         for (i=0;i<256;i=i+1) begin

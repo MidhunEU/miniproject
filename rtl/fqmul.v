@@ -1,5 +1,7 @@
 // fqmul.v - (a*b) mod 3329, 2-stage pipeline, 1/cycle throughput.
-// USE_DSP=1 -> DSP48 mult; USE_DSP=0 -> LUT shift-add (same function).
+// USE_DSP=1 -> DSP48 mult; USE_DSP=0 -> LUT-inferred parallel mult (same function):
+// the LUT variant is the same a*b with (* use_dsp = "no" *), not a shift-add chain.
+// Shift-add logic lives in barrett.v, for its two constant multiplies.
 // This is the MULT knob (V1..V4). Verify both give identical outputs in tb.
 module fqmul #(parameter Q = 3329, parameter USE_DSP = 1) (
     input  wire        clk, rst,

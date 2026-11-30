@@ -34,9 +34,11 @@ Demo A2 - exhaustive Barrett reducer (~14 s):
    divider; mu = 5039 and q = 3329 are shift-add trees. The divider exists only
    in the testbench, as the golden oracle.
 
-Demo B - full NTT (~18.6 us simulated):
+Demo B - full NTT (~23.8 us simulated, of which 5.1 us is loading):
 7. Set the simulation top to tb_ntt_top and Run All. Expected:
-     NTT fwd done at 18630000, cycles=925 trig=0
+     NTT fwd done at 23770000, cycles=925 trig=0
+   The first 256 clocks load the input through wr_en (see dut.wr_en in the
+   wave); START begins at 5.14 us and the cycles counter measures from there.
      TB_NTT_TOP PASS: 256/256 fwd match, cycles=925
      TB_RD_PORT PASS: 256/256 via rd_data
      TB_INVTT_TOP PASS: 256/256 inv roundtrip match
@@ -64,8 +66,9 @@ Demo C - SAIF power for V1 (~10 min):
 13. Open the synthesized design (or routed.dcp) and annotate:
       read_saif -strip_path tb_ntt_top/dut <same path>/ntt_v1.saif
       report_power
-    Expected for V1: total on-chip power around 0.18 W (dynamic around 0.08 W),
-    versus about 0.22 W vectorless. The exact values are in results.csv.
+    Expected for V1: total on-chip power around 0.195 W (dynamic around 0.09 W,
+    device static 0.106 W), versus about 0.265 W vectorless. The exact values
+    are in results.csv.
 14. Why not timing simulation: the routed design closes timing at 50 MHz, and
     the functional gate-level netlist passes 256/256. XSim SDF-annotated runs
     show deterministic capture mismatches (9-67/256) that depend on the delay
