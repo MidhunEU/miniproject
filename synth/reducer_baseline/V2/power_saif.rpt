@@ -1,9 +1,9 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Wed Nov  4 13:55:52 2026
-| Host         : <host> running 64-bit Linux
-| Command          : report_power -file <repo>/synth/results/V2/power_saif.rpt
+| Date             : Tue Dec  1 10:30:46 2026
+| Host             : <host> running 64-bit Pop!_OS 24.04 LTS
+| Command          : report_power -file /tmp/ntt_reducer_baseline/synth/results/V2/power_saif.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed
@@ -29,20 +29,20 @@ Table of Contents
 1. Summary
 ----------
 
-+--------------------------+--------------------------------------+
-| Total On-Chip Power (W)  | 0.185                                |
-| Design Power Budget (W)  | Unspecified*                         |
-| Power Budget Margin (W)  | NA                                   |
-| Dynamic (W)              | 0.080                                |
-| Device Static (W)        | 0.106                                |
-| Effective TJA (C/W)      | 11.5                                 |
-| Max Ambient (C)          | 82.9                                 |
-| Junction Temperature (C) | 27.1                                 |
-| Confidence Level         | High                                 |
-| Setting File             | ---                                  |
-| Simulation Activity File | /tmp/opencode/ts_final/v2run/V2.saif |
-| Design Nets Matched      | 40%   (8283/20457)                   |
-+--------------------------+--------------------------------------+
++--------------------------+----------------------------------------------+
+| Total On-Chip Power (W)  | 0.193                                        |
+| Design Power Budget (W)  | Unspecified*                                 |
+| Power Budget Margin (W)  | NA                                           |
+| Dynamic (W)              | 0.087                                        |
+| Device Static (W)        | 0.106                                        |
+| Effective TJA (C/W)      | 11.5                                         |
+| Max Ambient (C)          | 82.8                                         |
+| Junction Temperature (C) | 27.2                                         |
+| Confidence Level         | High                                         |
+| Setting File             | ---                                          |
+| Simulation Activity File | /tmp/ntt_reducer_baseline/saif/v2run/V2.saif |
+| Design Nets Matched      | 47%   (10312/21833)                          |
++--------------------------+----------------------------------------------+
 * Specify Design Power Budget using, set_operating_conditions -design_power_budget <value in Watts>
 
 
@@ -52,18 +52,18 @@ Table of Contents
 +----------------+-----------+----------+-----------+-----------------+
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
-| Clocks         |     0.017 |        3 |       --- |             --- |
-| Slice Logic    |     0.025 |    19872 |       --- |             --- |
-|   LUT as Logic |     0.023 |    12159 |     53200 |           22.86 |
-|   F7/F8 Muxes  |    <0.001 |     3060 |     53200 |            5.75 |
-|   CARRY4       |    <0.001 |      170 |     13300 |            1.28 |
-|   Register     |    <0.001 |     3509 |    106400 |            3.30 |
-|   Others       |     0.000 |       12 |       --- |             --- |
-| Signals        |     0.036 |    10321 |       --- |             --- |
+| Clocks         |     0.019 |        3 |       --- |             --- |
+| Slice Logic    |     0.027 |    21377 |       --- |             --- |
+|   LUT as Logic |     0.025 |    13155 |     53200 |           24.73 |
+|   F7/F8 Muxes  |     0.001 |     3906 |     53200 |            7.34 |
+|   CARRY4       |    <0.001 |      112 |     13300 |            0.84 |
+|   Register     |    <0.001 |     3431 |    106400 |            3.22 |
+|   Others       |     0.000 |        8 |       --- |             --- |
+| Signals        |     0.040 |    10238 |       --- |             --- |
 | Block RAM      |    <0.001 |      0.5 |       140 |            0.36 |
-| I/O            |     0.002 |       58 |       125 |           46.40 |
+| I/O            |     0.002 |       79 |       125 |           63.20 |
 | Static Power   |     0.106 |          |           |                 |
-| Total          |     0.185 |          |           |                 |
+| Total          |     0.193 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -73,7 +73,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.086 |       0.078 |      0.008 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.093 |       0.085 |      0.008 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.011 |       0.000 |      0.010 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -149,9 +149,9 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.080 |
-|   u_bf            |     0.039 |
-|     u_mul         |     0.039 |
+| ntt_top           |     0.087 |
+|   u_bf            |     0.041 |
+|     u_mul         |     0.040 |
 |       g_lut.u_red |     0.002 |
 +-------------------+-----------+
 

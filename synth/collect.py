@@ -56,7 +56,7 @@ bram = {r[0]: r[4] for r in rows}
 assert dsp["V1"] > 0 and dsp["V3"] > 0, f"DSP knob broken: {dsp}"
 assert dsp["V2"] == 0 and dsp["V4"] == 0, f"LUT knob broken: {dsp}"
 assert bram["V1"] > 0 and bram["V2"] > 0, f"BRAM knob broken: {bram}"
-assert bram["V3"] == 0 and bram["V4"] == 0, f"dist-RAM knob broken: {bram}"
+assert bram["V3"] == 0 and bram["V4"] == 0, f"LUT-ROM knob broken: {bram}"
 
 with open(os.path.join(R, "results.csv"), "w", newline="") as f:
     w = csv.writer(f)

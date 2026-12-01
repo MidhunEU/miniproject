@@ -29,6 +29,10 @@ module ntt_top #(parameter Q = 3329,
     assign rd_data = ram[rd_addr];
 
     // ROM knob via synth -verilog_define ROM_BRAM (V1,V2) or not (V3,V4).
+    // The ROM is never written, so without ROM_BRAM Vivado constant-folds it
+    // into LUT logic instead of LUTRAM: util.rpt reports LUT as Memory = 0 and
+    // RAMB18 = 0 for V3/V4. The ram_style hint below is not honored for a
+    // read-only array; the reports are the evidence, not the attribute.
 `ifdef ROM_BRAM
     (* ram_style = "block" *) reg [11:0] rom [0:127];
 `else

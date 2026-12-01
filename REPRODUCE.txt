@@ -62,7 +62,9 @@ On Ubuntu, if the xsim link step fails:
 --- 3. Synthesis and implementation ---
   cd synth
   ./run_all.sh
-  V1 = DSP + BRAM ROM, V2 = LUT + BRAM ROM, V3 = DSP + dist ROM, V4 = LUT + dist ROM.
+  V1 = DSP + BRAM ROM, V2 = LUT + BRAM ROM, V3 = DSP + LUT-logic ROM,
+  V4 = LUT + LUT-logic ROM. (The ROM is read-only, so the non-BRAM variants are
+  constant-folded into LUT logic, not LUTRAM: util.rpt shows LUT as Memory = 0.)
   run_all.sh removes old SAIF reports first, so results.csv cannot mix old
   activity with new area/timing.
   expected: four runs complete, then
@@ -95,7 +97,7 @@ On Ubuntu, if the xsim link step fails:
 
   Notes on reading the CSV (also in README.md "Results"):
   - SAIF power is flat (0.190..0.198 W, 4% spread) across all knobs.
-  - Vectorless power is 30..48% high (0.252..0.282 W).
+  - Vectorless power is 31..48% high (0.252..0.282 W).
   - Lowest energy and highest Fmax is V4; fewest LUTs is V3;
     slowest and highest energy is V1.
   - Every variant meets the 50 MHz constraint (WNS 2.856..5.567 ns).
@@ -103,16 +105,42 @@ On Ubuntu, if the xsim link step fails:
   python3 synth/compare_reducers.py   # divider baseline vs shift-add Barrett
   (reads synth/reducer_baseline/results.csv; prints the divider vs Barrett table)
 
---- 6. GUI walkthrough ---
-  See doc/gui_steps.txt.
+--- 6. Self-checks (run these before showing the repo to anyone) ---
+  python3 tools/audit.py
+  expected: "AUDIT PASS: results.csv, README and REPRODUCE agree with the raw reports."
+  It re-derives every published number from the reports: CSV vs util/timing/power,
+  Fmax/T/E, the README and REPRODUCE tables, the prose ranges, the testbench and
+  vector counts, the Barrett constants and the 2^24 bound, and that the divider
+  baseline was built from the same RTL as results.csv (PROVENANCE.txt).
+  A FAIL means a report, a CSV and the prose disagree - fix the cause, do not
+  edit the number.
+
+  python3 synth/check_expected.py
+  Compares your build (synth/results/results.csv) with synth/expected_baseline.csv
+  using stated tolerances: LUT/FF 3%, WNS 0.3 ns, P_saif 5 mW. PASS/DRIFT/FAIL per
+  cell; DRIFT is normal for a fresh place-and-route, FAIL is not.
+
+  python3 tools/scrub_reports.py --check
+  Reports should carry "<host>" and "<repo>/" instead of this machine's hostname
+  and absolute path. Run without --check after regenerating reports to rewrite them.
+
+--- 7. GUI walkthrough ---
+  See doc/lab/README.md - a seven-lab course with a prediction, expected output
+  and failure table per step. doc/gui_steps.txt is only an index into it now.
 
 --- Notes ---
   - routed.dcp is not committed (large). Run ./run_all.sh before ./saif_power.sh.
   - collect.py asserts that the DSP and BRAM knobs actually change the netlist.
-  - SDF: XSim timing-annotated gate-level runs show deterministic capture
-    mismatches (9-67/256) while static timing closes and the unannotated
-    gate-level run passes 256/256. Power activity is taken from the passing
-    functional gate-level run. This is a simulator annotation artifact, not a
-    timing failure.
-  - The checked-in Vivado reports have the local hostname and absolute repo
-    path replaced by <host>/<repo> in the header. Report numbers are untouched.
+  - SDF: timing-annotated gate-level runs capture 9-67/256 wrong readout values
+    because the testbench samples rd_data 25 ns after changing rd_addr, and that
+    path is a 256:1 combinational mux from pin to pin with no timing constraint.
+    Measured: 30.6 ns at the slow corner, slack infinite (doc/readout_path.rpt).
+    Reproduce with:
+      open_checkpoint synth/results/V1/routed.dcp
+      report_timing -from [get_ports rd_addr*] -to [get_ports rd_data*]
+    The clocked datapath closes timing normally (WNS positive), and the
+    unannotated gate-level run passes 256/256, so power activity comes from that
+    passing run. A board wrapper has to register rd_data before sampling it.
+  - The checked-in Vivado reports have the local hostname and absolute repo path
+    replaced by <host> and <repo>/ in the header; tools/scrub_reports.py does the
+    replacement and `--check` verifies it. Report numbers are untouched.

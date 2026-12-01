@@ -3,10 +3,15 @@
 # Per variant: routed.dcp -> timesim netlist -> xvlog/xelab (NO SDF) -> xsim run with
 # SAIF logging -> vivado read_saif + report_power -> results/<V>/power_saif.rpt (+ .saif.gz).
 #
-# Why no SDF: XSim SDF-annotated runs show deterministic delay-corner-dependent capture
-# artifacts (--sdfmax/--sdftyp: 67/256 mismatches, --sdfmin: 9/256) while the unannotated
-# gate-level netlist sim passes 256/256; static timing closes with positive slack at
-# 50 MHz => not a real timing issue. Activity for power is taken from the PASSING run.
+# Why no SDF: the testbench samples the readout port 25 ns after changing rd_addr. That
+# port is a 256:1 combinational mux straight from an input pin to an output pin and is
+# therefore unconstrained: report_timing -from rd_addr -to rd_data measures 30.6 ns at the
+# slow corner (4.6 ns logic, 26.0 ns routing, slack infinite), i.e. the sampled value is
+# still the PREVIOUS address's data. That is why SDF-annotated runs capture 9-67/256 wrong
+# values: it is a real timing property of the unconstrained readout path, not simulator
+# noise (see doc/readout_path.rpt). The clocked datapath itself closes timing normally and
+# the unannotated gate-level run passes 256/256, so activity for power is taken from that
+# passing run. A board wrapper must register rd_data before using it at 50 MHz.
 #
 # Knobs: SAIF_WORK=<scratch dir> (default /tmp/ntt_saif), VIVADO=<vivado binary>.
 set -e

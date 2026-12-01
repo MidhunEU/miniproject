@@ -1,76 +1,21 @@
 VIVADO GUI WALKTHROUGH
 ======================
-This walks through the same checks as the batch flow in REPRODUCE.txt,
-using the Vivado GUI.
+This file used to hold a partial GUI walkthrough (simulation and SAIF power
+only). It moved into a full, self-checking course so that each step has an
+expected output, a prediction, and a failure table:
 
-Prep:
-1. Open Vivado 2026.1. New Project -> RTL Project, name ntt_demo, no sources.
-   Part: xc7z020clg400-1.
-2. Add Design Sources: rtl/barrett.v, rtl/fqmul.v, rtl/butterfly.v, rtl/ntt_top.v.
-   Add Simulation Sources: tb/tb_barrett.v, tb/tb_fqmul.v, tb/tb_butterfly.v,
-   tb/tb_ntt_top.v. Add the hex files: model/vectors/zeta_rom.hex,
-   ntt_random_in.hex, ntt_random_exp.hex. Set the simulation top as needed.
-   $readmemh resolves relative to <project>.sim/sim_1/behav/xsim/; copy the
-   three hex files there before running.
+  doc/lab/README.md          index, ground rules, time budget
+  doc/lab/01-model.md        golden model and vectors
+  doc/lab/02-barrett.md      exhaustive reducer check
+  doc/lab/03-fqmul-butterfly.md  pipeline, CT/GS sharing
+  doc/lab/04-ntt-top.md      full NTT, 925 cycles, waveform walk
+  doc/lab/05-all-vectors.md  six vectors, forward + inverse
+  doc/lab/06-synth-impl.md   synthesis/implementation in the GUI, V1..V4
+  doc/lab/07-saif-power.md   SAIF capture and annotation
 
-Demo A - fqmul and butterfly:
-3. Flow Navigator -> Simulation -> Run Simulation -> Run Behavioral Simulation.
-4. Add to the wave window: clk, a, b, z, mode_ct, valid_in, a2, b2, valid_out
-   (butterfly) or a, b, r (fqmul).
-5. Run All. The wave shows inputs, then valid_out after 2 clocks with stable
-   a2, b2. The Tcl console prints:
-     TB_FQMUL PASS: DSP==LUT on all vectors (33310 checks)
-     TB_BUTTERFLY PASS: CT+GS match model.py
-   Point out the 2-cycle pipeline (cursor measurement), switch mode_ct 1 -> 0
-   to show CT/GS sharing one multiplier, and show the USE_DSP parameter that
-   selects the V1..V4 multiplier knob.
+Why it moved: the old walkthrough could be followed without producing the
+numbers, so a reader could finish it and still not know whether their run
+matched the checked-in results. The labs require the number, and
+synth/check_expected.py tells you whether your number is "the same answer".
 
-Demo A2 - exhaustive Barrett reducer (~14 s):
-6. Set the simulation top to tb_barrett and Run All. Expected:
-     TB_BARRETT PASS: exhaustive 16777216/16777216 24-bit values
-   The testbench sweeps every 24-bit input (a superset of all possible
-   products of two 12-bit coefficients) and compares the shift-add reducer
-   against %. barrett.v contains no % and no
-   divider; mu = 5039 and q = 3329 are shift-add trees. The divider exists only
-   in the testbench, as the golden oracle.
-
-Demo B - full NTT (~23.8 us simulated, of which 5.1 us is loading):
-7. Set the simulation top to tb_ntt_top and Run All. Expected:
-     NTT fwd done at 23770000, cycles=925 trig=0
-   The first 256 clocks load the input through wr_en (see dut.wr_en in the
-   wave); START begins at 5.14 us and the cycles counter measures from there.
-     TB_NTT_TOP PASS: 256/256 fwd match, cycles=925
-     TB_RD_PORT PASS: 256/256 via rd_data
-     TB_INVTT_TOP PASS: 256/256 inv roundtrip match
-8. Add to the wave: start, done, trig, cycles, dut.len, dut.blk, dut.zeta_ptr,
-   dut.ram[0], dut.ram[1], dut.ram[128]. Zoom on the trig window: 925 clocks
-   at 20 ns = 18.5 us. Step through the first pairs: len=128 with zeta_ptr=1
-   for the whole layer, then len=64 with zeta 2,3, ... This shows the 7-layer
-   FSM and the in-place RAM.
-9. Correctness: the vectors come from model.py, the testbench compares all 256
-   outputs, and cycles is the same counter used in E = P x 925/Fmax. The model
-   is checked against a schoolbook negacyclic oracle in gen_vectors.py.
-
-Demo C - SAIF power for V1 (~10 min):
-10. Copy ntt_random_in.hex, ntt_random_exp.hex, zeta_rom.hex into
-    <project>.sim/sim_1/behav/xsim/ before running.
-11. Run Post-Synthesis Functional Simulation (not timing/SDF). Expected:
-      TB_RD_PORT PASS: 256/256 via rd_data
-      TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=925
-12. At time 0, in the Tcl console:
-      open_saif <ABS_PATH>/ntt_v1.saif
-      log_saif [get_objects -r /tb_ntt_top/dut/*]
-      run 19500ns
-      close_saif
-      run all
-13. Open the synthesized design (or routed.dcp) and annotate:
-      read_saif -strip_path tb_ntt_top/dut <same path>/ntt_v1.saif
-      report_power
-    Expected for V1: total on-chip power around 0.195 W (dynamic around 0.09 W,
-    device static 0.106 W), versus about 0.265 W vectorless. The exact values
-    are in results.csv.
-14. Why not timing simulation: the routed design closes timing at 50 MHz, and
-    the functional gate-level netlist passes 256/256. XSim SDF-annotated runs
-    show deterministic capture mismatches (9-67/256) that depend on the delay
-    corner; that is an annotation artifact, so activity is taken from the
-    passing functional run.
+If you only want the batch equivalents, they are in REPRODUCE.txt.

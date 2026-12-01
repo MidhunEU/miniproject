@@ -16,7 +16,7 @@
 ```mermaid
 flowchart LR
     RAM["Coefficient RAM<br/>256 x 12<br/>2 read / 2 write<br/>(registers on 7-series)"]
-    ROM["Zeta ROM<br/>128 x 12<br/>BRAM or distributed"]
+    ROM["Zeta ROM<br/>128 x 12<br/>RAMB18 or LUT logic"]
     BF["Butterfly<br/>CT / GS<br/>one shared fqmul"]
     MUL["fqmul<br/>2-stage pipeline<br/>12x12 mult + Barrett"]
     FSM["FSM<br/>7 layers<br/>+ INTT scale pass"]
@@ -42,15 +42,59 @@ The original write-up's figures are kept alongside:
 - GS inverse: `a' = a + b`, `b' = (b - a)*z` (mod q).
 - `fqmul` is 2-stage: product register, then shift-add Barrett reduction.
 - One butterfly is issued per cycle; the 2-stage latency is absorbed by the
-  writeback pipeline. Forward NTT = 925 cycles.
+  writeback pipeline. Forward NTT = 925 cycles = 896 butterfly issues
+  (7 layers x 128) + 7 x 4 drain cycles + 1.
 - INTT runs the 7 GS layers, then a 256-cycle scale pass by `128^-1`.
 
 ## Memory
 
 - Coefficient RAM: 256 x 12, in-place, 2 read + 2 write ports. On 7-series
   this maps to registers (Vivado Synth 8-4767); it is not a BRAM/LUTRAM.
-- Zeta ROM: 128 x 12, single read port. The memory knob places it in BRAM
-  (V1, V2) or distributed RAM (V3, V4).
+- Zeta ROM: 128 x 12, single read port, contents fixed at elaboration. The
+  memory knob puts it in one RAMB18 (V1, V2) or, with the BRAM hint removed,
+  lets Vivado constant-fold it into a LUT network (V3, V4). It is never
+  written, so it is never inferred as LUTRAM: `util.rpt` reports
+  `LUT as Memory = 0` in all four variants. V3/V4 are LUT logic, not
+  distributed RAM.
+
+## Readout port
+
+`rd_data` is `ram[rd_addr]`: a 256:1 mux from an input pin to an output pin,
+with no clock in the path and therefore no timing constraint. Measured on the
+routed V1 design: **30.6 ns at the slow corner** (4.6 ns logic, 26.0 ns
+routing, slack infinite); the report is checked in as `doc/readout_path.rpt`.
+
+Three consequences, all of them load-bearing:
+
+- A gate-level testbench must wait longer than ~31 ns between changing
+  `rd_addr` and sampling `rd_data`. `tb/tb_ntt_top.v` waits 25 ns in netlist
+  mode, which is why SDF-annotated runs capture the previous address's value
+  on 9-67 of 256 outputs. The unannotated run passes 256/256 and is what
+  supplies the power activity.
+- On a board, this port cannot be sampled at 50 MHz. It needs a register and a
+  read-request/valid handshake, or a readout clock well below 30 MHz. That is
+  wrapper work for the hardware phase, deliberately not done here.
+- The clocked datapath is separate: it closes at 50 MHz with 2.86-5.57 ns of
+  slack across the four variants.
+
+## Board boundary (deliberately not crossed)
+
+`report_drc` on the routed design returns 8 checks, 0 errors
+(`doc/drc_routed.rpt`):
+
+| Rule | Severity | What it means here |
+|---|---|---|
+| `NSTD-1` | Critical Warning | 79/79 ports have no IOSTANDARD |
+| `UCIO-1` | Critical Warning | 79/79 ports have no pin LOC |
+| `DPIP-1` x3, `DPOP-1`, `DPOP-2` | Warning | DSP48 pipelining suggestions |
+| `ZPS7-1` | Warning | a Zynq design usually has a PS7 block; this one is PL-only |
+
+Vivado states that the first two block bitstream generation, which is correct and
+intentional: this repository is an implementation-and-power study, not a board
+build. The hardware phase therefore starts with three concrete tasks, in order:
+assign pins and I/O standards for the chosen board; register `rd_data` (see the
+readout-port section) and give it a read handshake; wrap the engine in an
+AXI-Lite or UART interface so it can be loaded and read from software.
 
 ## Variants
 
@@ -58,8 +102,8 @@ The original write-up's figures are kept alongside:
 |---|---|---|
 | V1 | DSP48 | BRAM |
 | V2 | LUT | BRAM |
-| V3 | DSP48 | distributed |
-| V4 | LUT | distributed |
+| V3 | DSP48 | LUT logic |
+| V4 | LUT | LUT logic |
 
 The `USE_DSP` knob covers the whole `fqmul` datapath; in V1/V3 synthesis also
 absorbs the Barrett final subtract into a DSP48, so the DSP count is not the

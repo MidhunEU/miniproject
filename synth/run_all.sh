@@ -1,7 +1,7 @@
 #!/bin/bash
 # run_all.sh - build V1..V4 and refresh results.csv.
 # Runnable from anywhere (cd's to this script's directory).
-# V1=DSP+BRAM-ROM V2=LUT+BRAM-ROM V3=DSP+dist-ROM V4=LUT+dist-ROM
+# V1=DSP+BRAM-ROM V2=LUT+BRAM-ROM V3=DSP+LUT-ROM V4=LUT+LUT-ROM
 # (coeff reg-file is registers in all; MEM knob = zeta ROM placement)
 set -e
 cd "$(dirname "$0")"

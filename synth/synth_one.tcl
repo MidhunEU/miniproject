@@ -1,6 +1,7 @@
 # synth_one.tcl - one variant: synth+place+route+reports (Level A vectorless power).
 # usage: vivado -mode batch -source synth_one.tcl -tclargs <V1..V4> <USE_DSP 1/0> <ROM_BRAM 1/0>
-# MEM knob = zeta ROM placement (coeff reg-file is registers in all variants, see rtl note).
+# MEM knob = zeta ROM placement: one RAMB18 vs a constant LUT network (V3/V4).
+# The coeff reg-file is registers in all variants (see rtl/ntt_top.v).
 # RAM_INIT always on: bakes coeff-RAM preload for netlist sim/board (zero area cost).
 set variant [lindex $argv 0]
 set use_dsp [lindex $argv 1]

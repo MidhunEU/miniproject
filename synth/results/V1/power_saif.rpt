@@ -2,8 +2,8 @@ Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanc
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
 | Date             : Mon Nov 30 14:07:04 2026
-| Host             : Pasokon running 64-bit Pop!_OS 24.04 LTS
-| Command          : report_power -file /home/midhun/projects/miniproject/synth/results/V1/power_saif.rpt
+| Host             : <host> running 64-bit Pop!_OS 24.04 LTS
+| Command          : report_power -file <repo>/synth/results/V1/power_saif.rpt
 | Design           : ntt_top
 | Device           : xc7z020clg400-1
 | Design State     : routed

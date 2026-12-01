@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this design or its power flow, cite the repository."
+title: "A Pipelined-Datapath Iterative NTT Accelerator for ML-KEM"
+abstract: >-
+  A single-butterfly, iterative 256-point NTT/INTT engine for ML-KEM
+  (q = 3329) on xc7z020clg400-1, with four implementation variants (DSP vs LUT
+  multiplier, BRAM vs LUT-logic zeta ROM), a vectorless and SAIF-annotated
+  power comparison, and a reproducible Vivado 2026.1 flow.
+version: "1.0.0"
+date-released: "2026-12-01"
+license: MIT
+type: software
+authors:
+  - family-names: "Nalamaru"
+    given-names: "Midhun"
+keywords:
+  - ML-KEM
+  - Kyber
+  - NTT
+  - post-quantum cryptography
+  - FPGA
+  - Zynq-7000
+  - SAIF power
