@@ -11,8 +11,8 @@ date-released: "2026-12-01"
 license: MIT
 type: software
 authors:
-  - family-names: "Nalamaru"
-    given-names: "Midhun"
+  - given-names: "Midhun"
+    family-names: "Nalamaru"
 keywords:
   - ML-KEM
   - Kyber
