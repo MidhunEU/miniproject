@@ -30,18 +30,19 @@ module tb_ntt_all_vectors;
     task run_ntt(input mode);
         begin
             mode_ct = mode;
-            @(posedge clk); start = 1; @(posedge clk); start = 0;
+            @(posedge clk); start <= 1; @(posedge clk); start <= 0;
             wait(done == 1); @(posedge clk);
         end
     endtask
 
     task test_case(input [8*32:1] in_file, input [8*32:1] exp_file, input [8*16:1] cname);
-        integer cur_fwd_fails, cur_inv_fails, cur_rdfails;
+        integer cur_fwd_fails, cur_inv_fails, cur_rdfails, cur_cyc_fails;
         begin
             total_cases = total_cases + 1;
             cur_fwd_fails = 0;
             cur_inv_fails = 0;
             cur_rdfails = 0;
+            cur_cyc_fails = 0;
 
             $readmemh(in_file, vin);
             $readmemh(exp_file, vexp);
@@ -49,38 +50,41 @@ module tb_ntt_all_vectors;
             // Dynamic load via runtime wr_en port
             for (i = 0; i < 256; i = i + 1) begin
                 @(posedge clk);
-                wr_en = 1; wr_addr = i[7:0]; wr_data = vin[i];
+                wr_en <= 1; wr_addr <= i[7:0]; wr_data <= vin[i];
             end
-            @(posedge clk); wr_en = 0;
+            @(posedge clk); wr_en <= 0;
 
             // 1. Forward NTT
             run_ntt(1);
+            // Published numbers: 925 forward, 1186 for the INTT round trip.
+            if (cycles !== 925) cur_cyc_fails = cur_cyc_fails + 1;
             for (i = 0; i < 256; i = i + 1) begin
                 if (dut.ram[i] !== vexp[i]) cur_fwd_fails = cur_fwd_fails + 1;
             end
 
             // 2. Readout Port check
             for (k = 0; k < 256; k = k + 1) begin
-                rd_addr = k; #1;
+                rd_addr <= k; #1;
                 if (rd_data !== vexp[k]) cur_rdfails = cur_rdfails + 1;
             end
 
             // 3. Inverse NTT roundtrip (load via runtime wr_en port)
             for (i = 0; i < 256; i = i + 1) begin
                 @(posedge clk);
-                wr_en = 1; wr_addr = i[7:0]; wr_data = vexp[i];
+                wr_en <= 1; wr_addr <= i[7:0]; wr_data <= vexp[i];
             end
-            @(posedge clk); wr_en = 0;
+            @(posedge clk); wr_en <= 0;
             run_ntt(0);
+            if (cycles !== 1186) cur_cyc_fails = cur_cyc_fails + 1;
             for (i = 0; i < 256; i = i + 1) begin
                 if (dut.ram[i] !== vin[i]) cur_inv_fails = cur_inv_fails + 1;
             end
 
-            if (cur_fwd_fails == 0 && cur_rdfails == 0 && cur_inv_fails == 0) begin
+            if (cur_fwd_fails == 0 && cur_rdfails == 0 && cur_inv_fails == 0 && cur_cyc_fails == 0) begin
                 $display("CASE PASS [%0s]: 256/256 fwd, port, inv roundtrip match (cycles=%0d)", cname, cycles);
                 cases_passed = cases_passed + 1;
             end else begin
-                $display("CASE FAIL [%0s]: fwd_fails=%0d rdfails=%0d inv_fails=%0d", cname, cur_fwd_fails, cur_rdfails, cur_inv_fails);
+                $display("CASE FAIL [%0s]: fwd_fails=%0d rdfails=%0d inv_fails=%0d cycle_errors=%0d", cname, cur_fwd_fails, cur_rdfails, cur_inv_fails, cur_cyc_fails);
             end
         end
     endtask

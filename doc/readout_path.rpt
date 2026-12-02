@@ -1,108 +1,48 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date         : Tue Dec  1 10:59:23 2026
+| Date         : Wed Dec  2 15:59:17 2026
 | Host         : <host> running 64-bit Pop!_OS 24.04 LTS
-| Command      : report_timing -from [get_ports rd_addr*] -to [get_ports rd_data*] -max_paths 3 -delay_type max -file <repo>/doc/readout_path.rpt
+| Command      : report_timing -from [get_ports rd_addr*] -to [get_ports rd_data*] -file <repo>/doc/readout_path.rpt
 | Design       : ntt_top
 | Device       : 7z020-clg400
 | Speed File   : -1  PRODUCTION 1.12 2019-11-22
 | Design State : Routed
------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+------------------------------------------------------------------------------------------------------------------------------------------------
 
 Timing Report
 
 Slack:                    inf
-  Source:                 rd_addr[1]
+  Source:                 rd_addr[0]
                             (input port)
-  Destination:            rd_data[2]
+  Destination:            rd_data[1]
                             (output port)
   Path Group:             (none)
   Path Type:              Max at Slow Process Corner
-  Data Path Delay:        30.628ns  (logic 4.603ns (15.029%)  route 26.025ns (84.971%))
-  Logic Levels:           7  (IBUF=1 LUT6=3 MUXF7=1 MUXF8=1 OBUF=1)
+  Data Path Delay:        29.296ns  (logic 4.901ns (16.729%)  route 24.395ns (83.271%))
+  Logic Levels:           8  (IBUF=1 LUT6=2 MUXF7=2 MUXF8=2 OBUF=1)
 
     Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
   -------------------------------------------------------------------    -------------------
-    U15                                               0.000     0.000 r  rd_addr[1]
-                         net (fo=0)                   0.000     0.000    rd_addr[1]
-    U15                  IBUF (Prop_ibuf_I_O)         1.070     1.070 r  rd_addr_IBUF[1]_inst/O
-                         net (fo=768, routed)        17.664    18.734    rd_addr_IBUF[1]
-    SLICE_X47Y142        LUT6 (Prop_lut6_I2_O)        0.124    18.858 r  rd_data_OBUF[2]_inst_i_81/O
-                         net (fo=1, routed)           1.078    19.935    rd_data_OBUF[2]_inst_i_81_n_0
-    SLICE_X47Y138        LUT6 (Prop_lut6_I5_O)        0.124    20.059 f  rd_data_OBUF[2]_inst_i_26/O
-                         net (fo=1, routed)           0.000    20.059    rd_data_OBUF[2]_inst_i_26_n_0
-    SLICE_X47Y138        MUXF7 (Prop_muxf7_I0_O)      0.238    20.297 f  rd_data_OBUF[2]_inst_i_12/O
-                         net (fo=1, routed)           0.000    20.297    rd_data_OBUF[2]_inst_i_12_n_0
-    SLICE_X47Y138        MUXF8 (Prop_muxf8_I0_O)      0.104    20.401 f  rd_data_OBUF[2]_inst_i_5/O
-                         net (fo=1, routed)           2.617    23.018    rd_data_OBUF[2]_inst_i_5_n_0
-    SLICE_X84Y112        LUT6 (Prop_lut6_I4_O)        0.316    23.334 r  rd_data_OBUF[2]_inst_i_1/O
-                         net (fo=1, routed)           4.667    28.001    rd_data_OBUF[2]
-    P15                  OBUF (Prop_obuf_I_O)         2.628    30.628 r  rd_data_OBUF[2]_inst/O
-                         net (fo=0)                   0.000    30.628    rd_data[2]
-    P15                                                               r  rd_data[2]
-  -------------------------------------------------------------------    -------------------
-
-Slack:                    inf
-  Source:                 rd_addr[1]
-                            (input port)
-  Destination:            rd_data[5]
-                            (output port)
-  Path Group:             (none)
-  Path Type:              Max at Slow Process Corner
-  Data Path Delay:        30.610ns  (logic 4.610ns (15.061%)  route 26.000ns (84.939%))
-  Logic Levels:           7  (IBUF=1 LUT6=3 MUXF7=1 MUXF8=1 OBUF=1)
-
-    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
-  -------------------------------------------------------------------    -------------------
-    U15                                               0.000     0.000 r  rd_addr[1]
-                         net (fo=0)                   0.000     0.000    rd_addr[1]
-    U15                  IBUF (Prop_ibuf_I_O)         1.070     1.070 r  rd_addr_IBUF[1]_inst/O
-                         net (fo=768, routed)        17.821    18.891    rd_addr_IBUF[1]
-    SLICE_X33Y142        LUT6 (Prop_lut6_I2_O)        0.124    19.015 r  rd_data_OBUF[5]_inst_i_80/O
-                         net (fo=1, routed)           1.340    20.355    rd_data_OBUF[5]_inst_i_80_n_0
-    SLICE_X32Y137        LUT6 (Prop_lut6_I3_O)        0.124    20.479 f  rd_data_OBUF[5]_inst_i_26/O
-                         net (fo=1, routed)           0.000    20.479    rd_data_OBUF[5]_inst_i_26_n_0
-    SLICE_X32Y137        MUXF7 (Prop_muxf7_I0_O)      0.241    20.720 f  rd_data_OBUF[5]_inst_i_12/O
-                         net (fo=1, routed)           0.000    20.720    rd_data_OBUF[5]_inst_i_12_n_0
-    SLICE_X32Y137        MUXF8 (Prop_muxf8_I0_O)      0.098    20.818 f  rd_data_OBUF[5]_inst_i_5/O
-                         net (fo=1, routed)           3.101    23.918    rd_data_OBUF[5]_inst_i_5_n_0
-    SLICE_X84Y97         LUT6 (Prop_lut6_I4_O)        0.319    24.237 r  rd_data_OBUF[5]_inst_i_1/O
-                         net (fo=1, routed)           3.738    27.976    rd_data_OBUF[5]
-    W19                  OBUF (Prop_obuf_I_O)         2.635    30.610 r  rd_data_OBUF[5]_inst/O
-                         net (fo=0)                   0.000    30.610    rd_data[5]
-    W19                                                               r  rd_data[5]
-  -------------------------------------------------------------------    -------------------
-
-Slack:                    inf
-  Source:                 rd_addr[1]
-                            (input port)
-  Destination:            rd_data[3]
-                            (output port)
-  Path Group:             (none)
-  Path Type:              Max at Slow Process Corner
-  Data Path Delay:        29.770ns  (logic 4.549ns (15.279%)  route 25.222ns (84.721%))
-  Logic Levels:           7  (IBUF=1 LUT6=3 MUXF7=1 MUXF8=1 OBUF=1)
-
-    Location             Delay type                Incr(ns)  Path(ns)    Netlist Resource(s)
-  -------------------------------------------------------------------    -------------------
-    U15                                               0.000     0.000 r  rd_addr[1]
-                         net (fo=0)                   0.000     0.000    rd_addr[1]
-    U15                  IBUF (Prop_ibuf_I_O)         1.070     1.070 r  rd_addr_IBUF[1]_inst/O
-                         net (fo=768, routed)        17.923    18.992    rd_addr_IBUF[1]
-    SLICE_X59Y141        LUT6 (Prop_lut6_I2_O)        0.124    19.116 r  rd_data_OBUF[3]_inst_i_86/O
-                         net (fo=1, routed)           0.952    20.068    rd_data_OBUF[3]_inst_i_86_n_0
-    SLICE_X63Y142        LUT6 (Prop_lut6_I0_O)        0.124    20.192 f  rd_data_OBUF[3]_inst_i_28/O
-                         net (fo=1, routed)           0.000    20.192    rd_data_OBUF[3]_inst_i_28_n_0
-    SLICE_X63Y142        MUXF7 (Prop_muxf7_I0_O)      0.212    20.404 f  rd_data_OBUF[3]_inst_i_13/O
-                         net (fo=1, routed)           0.000    20.404    rd_data_OBUF[3]_inst_i_13_n_0
-    SLICE_X63Y142        MUXF8 (Prop_muxf8_I1_O)      0.094    20.498 f  rd_data_OBUF[3]_inst_i_5/O
-                         net (fo=1, routed)           2.038    22.536    rd_data_OBUF[3]_inst_i_5_n_0
-    SLICE_X85Y109        LUT6 (Prop_lut6_I4_O)        0.316    22.852 r  rd_data_OBUF[3]_inst_i_1/O
-                         net (fo=1, routed)           4.309    27.161    rd_data_OBUF[3]
-    P18                  OBUF (Prop_obuf_I_O)         2.609    29.770 r  rd_data_OBUF[3]_inst/O
-                         net (fo=0)                   0.000    29.770    rd_data[3]
-    P18                                                               r  rd_data[3]
+    U18                                               0.000     0.000 r  rd_addr[0]
+                         net (fo=0)                   0.000     0.000    rd_addr[0]
+    U18                  IBUF (Prop_ibuf_I_O)         0.983     0.983 r  rd_addr_IBUF[0]_inst/O
+                         net (fo=768, routed)        19.052    20.035    rd_addr_IBUF[0]
+    SLICE_X59Y44         LUT6 (Prop_lut6_I4_O)        0.124    20.159 r  rd_data_OBUF[1]_inst_i_108/O
+                         net (fo=1, routed)           0.000    20.159    rd_data_OBUF[1]_inst_i_108_n_0
+    SLICE_X59Y44         MUXF7 (Prop_muxf7_I0_O)      0.238    20.397 r  rd_data_OBUF[1]_inst_i_50/O
+                         net (fo=1, routed)           0.000    20.397    rd_data_OBUF[1]_inst_i_50_n_0
+    SLICE_X59Y44         MUXF8 (Prop_muxf8_I0_O)      0.104    20.501 r  rd_data_OBUF[1]_inst_i_21/O
+                         net (fo=1, routed)           1.941    22.443    rd_data_OBUF[1]_inst_i_21_n_0
+    SLICE_X59Y78         LUT6 (Prop_lut6_I1_O)        0.316    22.759 r  rd_data_OBUF[1]_inst_i_7/O
+                         net (fo=1, routed)           0.000    22.759    rd_data_OBUF[1]_inst_i_7_n_0
+    SLICE_X59Y78         MUXF7 (Prop_muxf7_I1_O)      0.217    22.976 r  rd_data_OBUF[1]_inst_i_3/O
+                         net (fo=1, routed)           0.000    22.976    rd_data_OBUF[1]_inst_i_3_n_0
+    SLICE_X59Y78         MUXF8 (Prop_muxf8_I1_O)      0.094    23.070 r  rd_data_OBUF[1]_inst_i_1/O
+                         net (fo=1, routed)           3.402    26.472    rd_data_OBUF[1]
+    P16                  OBUF (Prop_obuf_I_O)         2.824    29.296 r  rd_data_OBUF[1]_inst/O
+                         net (fo=0)                   0.000    29.296    rd_data[1]
+    P16                                                               r  rd_data[1]
   -------------------------------------------------------------------    -------------------
 
 

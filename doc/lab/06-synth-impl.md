@@ -134,8 +134,8 @@ in a window you can screenshot for your talk.
 Fmax = 1000 / (20 ns - WNS)
 ```
 
-WNS 2.856 ns gives 58.3 MHz. A positive WNS means the design closes at the 50 MHz
-the constraint asks for; it does **not** mean the design runs at 58 MHz on a
+WNS 4.852 ns gives 66.0 MHz. A positive WNS means the design closes at the 50 MHz
+the constraint asks for; it does **not** mean the design runs at 66 MHz on a
 board without being re-constrained.
 
 **DRC** — expect **8 checks, not zero** (`doc/drc_routed.rpt` is the checked-in
@@ -161,10 +161,10 @@ Your numbers should land near these (same part, same tool version):
 
 | Variant | LUT | FF | DSP | BRAM | WNS (ns) | Fmax (MHz) |
 |---|---|---|---|---|---|---|
-| V1 | 14366 | 3389 | 2 | 0.5 | 2.856 | 58.3 |
-| V2 | 14577 | 3440 | 0 | 0.5 | 4.582 | 64.9 |
-| V3 | 13335 | 3403 | 2 | 0.0 | 5.178 | 67.5 |
-| V4 | 13871 | 3437 | 0 | 0.0 | 5.567 | 69.3 |
+| V1 | 13043 | 3397 | 2 | 0.5 | 4.852 | 66.0 |
+| V2 | 13334 | 3430 | 0 | 0.5 | 4.690 | 65.3 |
+| V3 | 14363 | 3427 | 2 | 0.0 | 4.421 | 64.2 |
+| V4 | 13578 | 3452 | 0 | 0.0 | 5.516 | 69.0 |
 
 They will not match to the last digit. Placement is seeded but not
 variance-controlled: expect a few percent on LUTs and a few tenths of a nanosecond
@@ -180,15 +180,21 @@ It prints PASS / DRIFT / FAIL per cell (LUT and FF ±3 %, WNS ±0.3 ns, power
 
 ### 6. Answer your predictions with the data
 
-- Fewest LUTs: **V3** (13335). Not V1, despite having the DSP. The ROM choice
-  dominates the multiplier choice.
-- DSP vs LUT multiplier at fixed 50 MHz: the **DSP variant is slower** here
-  (58.3 vs 64.9 MHz for V1 vs V2, 67.5 vs 69.3 for V3 vs V4). At this size the
-  LUT multiplier is not the critical path; the register-file RAM and its write
-  mux are. That inversion is one of the two findings this project reports.
+- Fewest LUTs: **V1** (13,043). Putting the zeta ROM in a RAMB18 costs fewer
+  LUTs than letting it constant-fold into logic on this build.
+- DSP vs LUT multiplier at fixed 50 MHz: the answer is not one-directional.
+  V1 vs V2 is 66.0 vs 65.3 MHz (DSP slightly ahead), while V3 vs V4 is 64.2 vs
+  69.0 MHz (LUT multiplier ahead). Read the critical paths and it is obvious why
+  the two pairs disagree: in V1/V3 the worst path is
+  `u_bf/u_mul/g_dsp.p1_reg -> g_dsp.r_reg`, i.e. the Barrett reduce; in V2/V4 it
+  is `wa0_2_reg -> ram_reg`, i.e. the coefficient RAM write mux. The DSP versions
+  are limited by the reducer, the LUT versions by the register file, so the knob
+  trades one critical path for another instead of removing either.
 - The ROM: `LUT as Memory = 0` in every variant, `RAMB18` = 1 only for V1/V2. So
   "no BRAM" does not mean "LUTRAM" — the read-only ROM constant-folds into LUT
-  logic.
+  logic, and how many LUTs that costs is not stable build to build (this build:
+  +1320 LUTs for V1 -> V3, +244 for V2 -> V4). That is why the memory knob is
+  reported as measured here and not as a general rule.
 
 ## If that did not happen
 

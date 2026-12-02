@@ -1,8 +1,12 @@
 // ntt_top.v - single-butterfly iterative NTT/INTT engine with multiplier sharing.
 // PL-only, Zynq-7000. In-place 256x12 RAM + 128x12 zeta ROM.
-// Memory write: supports runtime loading via wr_en/wr_addr/wr_data, plus synthesis RAM_INIT.
+// Memory write: runtime loading via wr_en/wr_addr/wr_data is honoured only while
+// the engine is idle (st==S_IDLE); writes asserted during a transform are ignored
+// rather than landing in the middle of a layer. Synthesis RAM_INIT preloads instead.
 // Output readout: checked out through rd_addr/rd_data.
 // MODE: mode_ct=1 forward NTT (CT), 0 inverse (GS layers + shared-butterfly xINV128 scale pass).
+// mode_ct is sampled at START and latched into mode_r for the whole run, so it may
+// change while trig=1 without corrupting the layer schedule.
 // TRIG=1 while busy. cycles = clocks START->DONE. DONE pulses 1 cycle.
 module ntt_top #(parameter Q = 3329,
                  parameter USE_DSP = 1)           // MULT knob: 1=DSP48, 0=LUT (set via synth -generic)
@@ -52,8 +56,10 @@ module ntt_top #(parameter Q = 3329,
         .a(bf_a), .b(bf_b), .z(bf_z), .a2(bf_a2), .b2(bf_b2), .valid_out(bf_vld)
     );
 
-    // --- delayed writeback for butterfly (issue -> RAM = 2 cycles = bf latency) ---
-    reg wv1, wv2;
+    // --- delayed writeback for butterfly: the addresses/mode follow bf_valid down
+    // the same 2 registers the butterfly uses, and bf_vld (its own valid_out)
+    // triggers the RAM write. Nothing hardcodes the pipeline depth: if fqmul or
+    // the butterfly gains a stage, the writeback moves with them.
     reg [7:0] wa0_1, wa0_2, wa1_1, wa1_2;
     reg sc_m1, sc_m2;
 
@@ -66,29 +72,31 @@ module ntt_top #(parameter Q = 3329,
     reg [7:0] zeta_ptr;     // fwd: 1..127 ascending ; inv: 127..0 descending
     reg [8:0] sc_idx;       // 0..256
     reg [2:0] flush_cnt;
+    reg mode_r;             // mode_ct latched at START; used everywhere after that
 
     always @(posedge clk) begin
         if (rst) begin
             st<=S_IDLE; done<=0; trig<=0; cycles<=0;
             bf_valid<=0; bf_mode<=1; bf_a<=0; bf_b<=0; bf_z<=0; bf_wa0<=0; bf_wa1<=0; sc_mode<=0;
-            len<=128; blk<=0; t<=0; zeta_ptr<=0;
-            wv1<=0; wv2<=0; wa0_1<=0; wa0_2<=0; wa1_1<=0; wa1_2<=0;
+            len<=128; blk<=0; t<=0; zeta_ptr<=0; mode_r<=1;
+            wa0_1<=0; wa0_2<=0; wa1_1<=0; wa1_2<=0;
             sc_m1<=0; sc_m2<=0;
             sc_idx<=0; flush_cnt<=0;
         end else begin
             if (trig) cycles <= cycles + 1;
 
-            // writeback shift (2 = butterfly latency)
-            wv1<=bf_valid; wv2<=wv1;
+            // address/mode shift beside the butterfly pipeline
             wa0_1<=bf_wa0; wa0_2<=wa0_1;
             wa1_1<=bf_wa1; wa1_2<=wa1_1;
             sc_m1<=sc_mode; sc_m2<=sc_m1;
 
-            // RAM writeback: butterfly writes take priority; external wr_en active when idle
-            if (wv2) begin
+            // RAM writeback: butterfly writes take priority. The external write
+            // port is only honoured while idle - a write during a transform would
+            // otherwise land in RAM between layers and corrupt live coefficients.
+            if (bf_vld) begin
                 if (!sc_m2) ram[wa0_2] <= bf_a2;
                 ram[wa1_2] <= bf_b2;
-            end else if (wr_en) begin
+            end else if (wr_en && st == S_IDLE) begin
                 ram[wr_addr] <= wr_data;
             end
 
@@ -97,6 +105,7 @@ module ntt_top #(parameter Q = 3329,
                 done<=0; bf_valid<=0; sc_mode<=0;
                 if (start) begin
                     trig<=1; cycles<=0; done<=0;
+                    mode_r<=mode_ct;        // latch: the run owns this value
                     bf_mode<=mode_ct;
                     if (mode_ct) begin len<=128; zeta_ptr<=1; end
                     else begin len<=2; zeta_ptr<=127; end
@@ -106,17 +115,16 @@ module ntt_top #(parameter Q = 3329,
             S_LAYER: begin
                 bf_valid<=1;
                 sc_mode<=0;
-                bf_mode<=mode_ct;
                 bf_a<=ram[blk+t]; bf_b<=ram[blk+t+len]; bf_z<=rom[zeta_ptr];
                 bf_wa0<=blk+t; bf_wa1<=blk+t+len;
                 if (t+1 == len) begin
                     t<=0;
                     if (blk + (len<<1) >= 256) begin
                         st<=S_FLUSH; flush_cnt<=0;
-                        zeta_ptr <= mode_ct ? (zeta_ptr+1) : (zeta_ptr-1); // step past last-used zeta
+                        zeta_ptr <= mode_r ? (zeta_ptr+1) : (zeta_ptr-1); // step past last-used zeta
                     end else begin
                         blk<=blk+(len<<1);
-                        zeta_ptr <= mode_ct ? (zeta_ptr+1) : (zeta_ptr-1);
+                        zeta_ptr <= mode_r ? (zeta_ptr+1) : (zeta_ptr-1);
                     end
                 end else t<=t+1;
             end
@@ -125,10 +133,10 @@ module ntt_top #(parameter Q = 3329,
                 sc_mode<=0;
                 flush_cnt<=flush_cnt+1;
                 if (flush_cnt==3) begin // 2 (bf) + 1 (RAM write settle) drained
-                    if (mode_ct ? (len>2) : (len<128)) begin
-                        len <= mode_ct ? (len>>1) : (len<<1);
+                    if (mode_r ? (len>2) : (len<128)) begin
+                        len <= mode_r ? (len>>1) : (len<<1);
                         blk<=0; t<=0; st<=S_LAYER;
-                    end else if (!mode_ct) begin
+                    end else if (!mode_r) begin
                         sc_idx<=0; st<=S_SCALE;
                     end else st<=S_DONE;
                 end
@@ -156,6 +164,7 @@ module ntt_top #(parameter Q = 3329,
                 if (flush_cnt==3) st<=S_DONE;
             end
             S_DONE: begin bf_valid<=0; sc_mode<=0; trig<=0; done<=1; st<=S_IDLE; end
+            default: st<=S_IDLE;   // st is 3 bits for 6 states: never hang on an illegal one
             endcase
         end
     end

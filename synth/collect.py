@@ -3,18 +3,12 @@ Run from synth/ (or anywhere: paths are script-relative). Fmax = 1/(20ns - WNS).
 T = 925/Fmax. E_A = P_vec*T (Level-A vectorless). SAIF columns come from
 power_saif.rpt and stay blank until ./saif_power.sh has run.
 """
-import re, os, csv, sys
+import re, os, csv
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
 PERIOD = 20.0  # ns (50 MHz target)
-CYCLES = 925   # measured in tb_ntt_top (forward NTT)
-
-def grab(path, pat):
-    with open(path) as f:
-        txt = f.read()
-    m = re.search(pat, txt)
-    if not m:
-        raise SystemExit(f"PARSE FAIL: {pat} in {path}")
-    return m
+# Forward NTT cycles. This is not an assumption: tb/tb_ntt_top.v asserts
+# `cycles !== 925` and fails the run, and tools/audit.py re-checks the arithmetic.
+CYCLES = 925
 
 rows = []
 for v in ["V1", "V2", "V3", "V4"]:

@@ -10,7 +10,10 @@ module butterfly #(parameter Q = 3329, parameter USE_DSP = 1) (
     output wire [11:0] a2, b2,
     output wire        valid_out
 );
-    wire [11:0] sum  = (a + b >= Q) ? (a + b - Q) : (a + b);
+    // 13-bit sum: 3328 + 3328 = 6656 does not fit in 12 bits. Keeping the width
+    // explicit means this stays correct even if Q is narrowed later.
+    wire [12:0] sum_full = a + b;
+    wire [11:0] sum  = (sum_full >= Q) ? (sum_full - Q) : sum_full[11:0];
     wire [11:0] negdiff = (b >= a) ? (b - a) : (b + Q - a); // (b-a) mod q (GS per FIPS/ref: b2=(b-a)*z)
     wire [11:0] m_in = mode_ct ? b : negdiff;
     wire [11:0] m_out;

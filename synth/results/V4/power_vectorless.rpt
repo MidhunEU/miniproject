@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Mon Nov 30 14:00:44 2026
+| Date             : Wed Dec  2 15:55:44 2026
 | Host             : <host> running 64-bit Pop!_OS 24.04 LTS
 | Command          : report_power -file <repo>/synth/results/V4/power_vectorless.rpt
 | Design           : ntt_top
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.282        |
+| Total On-Chip Power (W)  | 0.259        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.175        |
+| Dynamic (W)              | 0.152        |
 | Device Static (W)        | 0.107        |
 | Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 81.7         |
-| Junction Temperature (C) | 28.3         |
+| Max Ambient (C)          | 82.0         |
+| Junction Temperature (C) | 28.0         |
 | Confidence Level         | Low          |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -52,17 +52,17 @@ Table of Contents
 +----------------+-----------+----------+-----------+-----------------+
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
-| Clocks         |     0.017 |        3 |       --- |             --- |
-| Slice Logic    |     0.069 |    22738 |       --- |             --- |
-|   LUT as Logic |     0.065 |    13871 |     53200 |           26.07 |
+| Clocks         |     0.021 |        3 |       --- |             --- |
+| Slice Logic    |     0.055 |    21281 |       --- |             --- |
+|   LUT as Logic |     0.051 |    13578 |     53200 |           25.52 |
 |   F7/F8 Muxes  |     0.002 |     3672 |     53200 |            6.90 |
-|   Register     |     0.001 |     3437 |    106400 |            3.23 |
+|   Register     |     0.001 |     3452 |    106400 |            3.24 |
 |   CARRY4       |    <0.001 |      100 |     13300 |            0.75 |
 |   Others       |     0.000 |        8 |       --- |             --- |
-| Signals        |     0.080 |    12084 |       --- |             --- |
+| Signals        |     0.068 |    10624 |       --- |             --- |
 | I/O            |     0.009 |       79 |       125 |           63.20 |
 | Static Power   |     0.107 |          |           |                 |
-| Total          |     0.282 |          |           |                 |
+| Total          |     0.259 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -72,7 +72,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.174 |       0.166 |      0.008 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.152 |       0.144 |      0.008 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.011 |       0.001 |      0.011 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -148,10 +148,10 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.175 |
-|   u_bf            |     0.082 |
-|     u_mul         |     0.082 |
-|       g_lut.u_red |     0.001 |
+| ntt_top           |     0.152 |
+|   u_bf            |     0.071 |
+|     u_mul         |     0.067 |
+|       g_lut.u_red |     0.002 |
 +-------------------+-----------+
 
 

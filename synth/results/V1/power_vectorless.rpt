@@ -1,7 +1,7 @@
 Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2026 Advanced Micro Devices, Inc. All Rights Reserved.
 -------------------------------------------------------------------------------------------------------------------------------------------------
 | Tool Version     : Vivado v.2026.1 (lin64) Build 6511674 Tue Jun 16 11:01:26 MDT 2026
-| Date             : Mon Nov 30 13:37:30 2026
+| Date             : Wed Dec  2 15:33:07 2026
 | Host             : <host> running 64-bit Pop!_OS 24.04 LTS
 | Command          : report_power -file <repo>/synth/results/V1/power_vectorless.rpt
 | Design           : ntt_top
@@ -30,14 +30,14 @@ Table of Contents
 ----------
 
 +--------------------------+--------------+
-| Total On-Chip Power (W)  | 0.265        |
+| Total On-Chip Power (W)  | 0.254        |
 | Design Power Budget (W)  | Unspecified* |
 | Power Budget Margin (W)  | NA           |
-| Dynamic (W)              | 0.158        |
+| Dynamic (W)              | 0.148        |
 | Device Static (W)        | 0.107        |
 | Effective TJA (C/W)      | 11.5         |
-| Max Ambient (C)          | 81.9         |
-| Junction Temperature (C) | 28.1         |
+| Max Ambient (C)          | 82.1         |
+| Junction Temperature (C) | 27.9         |
 | Confidence Level         | Low          |
 | Setting File             | ---          |
 | Simulation Activity File | ---          |
@@ -52,19 +52,19 @@ Table of Contents
 +----------------+-----------+----------+-----------+-----------------+
 | On-Chip        | Power (W) | Used     | Available | Utilization (%) |
 +----------------+-----------+----------+-----------+-----------------+
-| Clocks         |     0.021 |        3 |       --- |             --- |
-| Slice Logic    |     0.062 |    20203 |       --- |             --- |
-|   LUT as Logic |     0.060 |    14366 |     53200 |           27.00 |
-|   Register     |     0.001 |     3389 |    106400 |            3.19 |
-|   F7/F8 Muxes  |    <0.001 |     1299 |     53200 |            2.44 |
+| Clocks         |     0.020 |        3 |       --- |             --- |
+| Slice Logic    |     0.051 |    20592 |       --- |             --- |
+|   LUT as Logic |     0.048 |    13043 |     53200 |           24.52 |
+|   F7/F8 Muxes  |     0.002 |     3672 |     53200 |            6.90 |
+|   Register     |     0.001 |     3397 |    106400 |            3.19 |
 |   CARRY4       |    <0.001 |       72 |     13300 |            0.54 |
 |   Others       |     0.000 |       11 |       --- |             --- |
-| Signals        |     0.066 |    14378 |       --- |             --- |
+| Signals        |     0.066 |    10017 |       --- |             --- |
 | Block RAM      |    <0.001 |      0.5 |       140 |            0.36 |
 | DSPs           |     0.001 |        2 |       220 |            0.91 |
 | I/O            |     0.009 |       79 |       125 |           63.20 |
 | Static Power   |     0.107 |          |           |                 |
-| Total          |     0.265 |          |           |                 |
+| Total          |     0.254 |          |           |                 |
 +----------------+-----------+----------+-----------+-----------------+
 
 
@@ -74,7 +74,7 @@ Table of Contents
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
 | Source    | Voltage (V) | Total (A) | Dynamic (A) | Static (A) | Powerup (A) | Budget (A)  | Margin (A) |
 +-----------+-------------+-----------+-------------+------------+-------------+-------------+------------+
-| Vccint    |       1.000 |     0.157 |       0.149 |      0.008 |       NA    | Unspecified | NA         |
+| Vccint    |       1.000 |     0.147 |       0.139 |      0.008 |       NA    | Unspecified | NA         |
 | Vccaux    |       1.800 |     0.011 |       0.001 |      0.011 |       NA    | Unspecified | NA         |
 | Vcco33    |       3.300 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
 | Vcco25    |       2.500 |     0.000 |       0.000 |      0.000 |       NA    | Unspecified | NA         |
@@ -150,10 +150,10 @@ Table of Contents
 +-------------------+-----------+
 | Name              | Power (W) |
 +-------------------+-----------+
-| ntt_top           |     0.158 |
-|   u_bf            |     0.069 |
-|     u_mul         |     0.069 |
-|       g_dsp.u_red |     0.003 |
+| ntt_top           |     0.148 |
+|   u_bf            |     0.068 |
+|     u_mul         |     0.064 |
+|       g_dsp.u_red |     0.002 |
 +-------------------+-----------+
 
 

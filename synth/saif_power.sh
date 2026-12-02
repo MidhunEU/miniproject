@@ -3,10 +3,13 @@
 # Per variant: routed.dcp -> timesim netlist -> xvlog/xelab (NO SDF) -> xsim run with
 # SAIF logging -> vivado read_saif + report_power -> results/<V>/power_saif.rpt (+ .saif.gz).
 #
+# SAIF_WINDOW_NS=<ns> controls the activity window (default 19500: reset + one NTT,
+# stopping before the readout sweep). The script fails if the trace ends before `done`.
+#
 # Why no SDF: the testbench samples the readout port 25 ns after changing rd_addr. That
 # port is a 256:1 combinational mux straight from an input pin to an output pin and is
-# therefore unconstrained: report_timing -from rd_addr -to rd_data measures 30.6 ns at the
-# slow corner (4.6 ns logic, 26.0 ns routing, slack infinite), i.e. the sampled value is
+# therefore unconstrained: report_timing -from rd_addr -to rd_data measures 29.3 ns at the
+# slow corner (4.9 ns logic, 24.4 ns routing, slack infinite), i.e. the sampled value is
 # still the PREVIOUS address's data. That is why SDF-annotated runs capture 9-67/256 wrong
 # values: it is a real timing property of the unconstrained readout path, not simulator
 # noise (see doc/readout_path.rpt). The clocked datapath itself closes timing normally and
@@ -47,22 +50,36 @@ EOF
       -L simprims_ver -L unisims_ver -L secureip -timescale 1ns/1ps --sdfnowarn > xelab.log 2>&1 )
   # 3) TB $readmemh files must sit in the xsim working dir (else 256/256 spurious fails)
   cp "$HEX/ntt_random_in.hex" "$HEX/ntt_random_exp.hex" "$HEX/zeta_rom.hex" "$d/"
-  # SAIF window 0-19.5us: reset + 925 cycles (done ~19.25us). It deliberately
-  # excludes the 6.4us rd_data readout sweep, so activity is the NTT itself.
+  # SAIF window: reset + the transform, deliberately stopping before the rd_data
+  # readout sweep so the captured activity is the NTT itself. The window is not
+  # trusted blindly - the measured `done` time is checked against it below, so a
+  # longer RTL fails the flow instead of silently powering a truncated trace.
+  WINDOW_NS=${SAIF_WINDOW_NS:-19500}
   cat > "$d/cmds.tcl" <<EOF
 open_saif $d/$V.saif
 log_saif [get_objects -r /tb_ntt_top/dut/*]
-run 19500ns
+run ${WINDOW_NS}ns
 close_saif
 run all
 quit
 EOF
-  ( cd "$d" && xsim ntt_${V}_nosdf -t cmds.tcl > xsim_saif.log 2>&1 )
-  grep -E "TB_RD_PORT|TB_NTT_TOP" "$d/xsim_saif.log"
+  if ! ( cd "$d" && xsim ntt_${V}_nosdf -t cmds.tcl > xsim_saif.log 2>&1 ); then
+    echo "SAIF SIM ERRORED for $V; see $d/xsim_saif.log"; exit 1
+  fi
+  grep -E "TB_RD_PORT|TB_NTT_TOP" "$d/xsim_saif.log" || true
   # Never annotate activity from a failing gate-level run.
   if ! grep -q "TB_NTT_TOP NETLIST PASS: 256/256 via port" "$d/xsim_saif.log"; then
     echo "SAIF SIM FAILED for $V; see $d/xsim_saif.log"; exit 1
   fi
+  done_ps=$(sed -n 's/.*NTT fwd done at \([0-9][0-9]*\).*/\1/p' "$d/xsim_saif.log" | head -1)
+  if [ -z "$done_ps" ]; then
+    echo "SAIF SIM: no 'NTT fwd done at' line for $V (window closed before done?); see $d/xsim_saif.log"; exit 1
+  fi
+  if [ "$done_ps" -ge $((WINDOW_NS * 1000)) ]; then
+    echo "SAIF WINDOW TOO SHORT for $V: done at ${done_ps}ps, window ${WINDOW_NS}ns - raise SAIF_WINDOW_NS"
+    exit 1
+  fi
+  echo "SAIF window ok for $V: done at ${done_ps}ps inside ${WINDOW_NS}ns"
   gzip -c "$d/$V.saif" > "$ROOT/results/$V/$V.saif.gz"
   # 4) annotate activity on the routed design + report power
   cat > "$d/power_saif.tcl" <<EOF
@@ -71,7 +88,14 @@ read_saif -strip_path tb_ntt_top/dut $d/$V.saif
 report_power -file $ROOT/results/$V/power_saif.rpt
 puts "POWER DONE $V"
 EOF
-  $VIVADO -mode batch -notrace -source "$d/power_saif.tcl" -log "$d/power.log" -journal "$d/power.jou" | grep "POWER DONE"
+  if ! $VIVADO -mode batch -notrace -source "$d/power_saif.tcl" -log "$d/power.log" -journal "$d/power.jou" | grep "POWER DONE"; then
+    echo "POWER REPORT FAILED for $V; see $d/power.log"; exit 1
+  fi
+  # read_saif silently falls back to default activity if the hierarchy does not
+  # match. If the annotation missed, the report is vectorless wearing a SAIF name.
+  if grep -qiE "WARNING.*(no matching|not found|could not be applied)" "$d/power.log"; then
+    echo "SAIF ANNOTATION DID NOT MATCH for $V; see $d/power.log"; exit 1
+  fi
 done
 python3 "$ROOT/collect.py"
 echo "SAIF DONE"

@@ -35,9 +35,10 @@ Not included:
 
 - a new NTT architecture, or an area-time novelty claim;
 - a full ML-KEM implementation (key generation, encapsulation, decapsulation);
-- a bitstream: `report_drc` returns `NSTD-1`/`UCIO-1` on all 79 ports (no pins,
-  `synth/ntt.xdc` is one clock line) plus `ZPS7-1` (no PS7 block), and Vivado
-  refuses bitstream generation in that state by design. `doc/drc_routed.rpt` is
+- a bitstream: `report_drc` returns 8 checks - `NSTD-1`/`UCIO-1` on all 79 ports
+  (no pins, `synth/ntt.xdc` is one clock line), the DSP pipeline hints `DPIP-1`
+  (x3), `DPOP-1`, `DPOP-2`, and `ZPS7-1` (no PS7 block). Vivado refuses
+  bitstream generation in that state by design. `doc/drc_routed.rpt` is
   the evidence; `doc/design.md` lists what the board phase must add first;
 - board measurement: the power numbers are tool estimates from real activity,
   not a current-probe measurement;
@@ -56,8 +57,8 @@ See `doc/design.md` for the block diagram and datapath details.
   Both constant multiplies are expanded into shifts and adds, and the estimate
   leaves `d < 2q`, so one conditional subtract finishes it. Verified
   exhaustively over all 2^24 = 16,777,216 24-bit inputs
-  (`tb/tb_barrett.v`), which is a superset of the 11,075,585 possible
-  coefficient products.
+  (`tb/tb_barrett.v`), which is a superset of the 3329^2 = 11,082,241 possible
+  coefficient products (ordered pairs).
 
 Variants:
 
@@ -84,14 +85,16 @@ architecture; it is also why the memory knob is the zeta ROM rather than the
 coefficient store.
 
 Forward NTT latency is 925 cycles (896 butterfly issues + 7 x 4 drain cycles
-+ 1). INTT adds a 256-cycle scale pass. The readout port (`rd_addr`/`rd_data`)
++ 1). The INTT round trip is 1186 cycles: the same 925 plus a 256-issue
+`128^-1` scale pass and its drain. The readout port (`rd_addr`/`rd_data`)
 lets the gate-level testbench, and a future board flow, read the RAM without
 hierarchical pokes, and the `wr_en`/`wr_addr`/`wr_data` port loads coefficients
-at run time, so a vector no longer has to be baked into the RAM init.
+at run time, so a vector no longer has to be baked into the RAM init. Writes are
+accepted only while the engine is idle: load first, then assert `start`.
 
 The readout port is a 256:1 combinational mux from an input pin to an output
 pin, so it is not a timed path: `report_timing -from rd_addr -to rd_data` gives
-30.6 ns at the slow corner (4.6 ns logic, 26.0 ns routing, slack infinite; see
+29.3 ns at the slow corner (4.9 ns logic, 24.4 ns routing, slack infinite; see
 `doc/readout_path.rpt`). Anything that samples `rd_data` faster than about
 31 ns reads the previous address's data. The clocked datapath is unaffected,
 but a board wrapper must register `rd_data` or treat the readout as a slow
@@ -100,56 +103,59 @@ handshake — this is a known, measured limitation, not a modelling choice.
 ## Results
 
 One routed result per variant on xc7z020clg400-1 at 20 ns target (50 MHz).
-`T` is 925 cycles / Fmax (13.35-15.86 us across the variants), `E = P x T`. Full
+`T` is 925 cycles / Fmax (13.40-14.41 us across the variants), `E = P x T`. Full
 CSV and raw Vivado reports are in `synth/results/`.
 
 | Variant | LUT | FF | DSP | BRAM | Fmax (MHz) | T (us) | P_vec (W) | P_SAIF (W) | E_SAIF (uJ) |
 |---|---|---|---|---|---|---|---|---|---|
-| V1 | 14366 | 3389 | 2 | 0.5 | 58.3 | 15.858 | 0.265 | 0.195 | 3.092 |
-| V2 | 14577 | 3440 | 0 | 0.5 | 64.9 | 14.262 | 0.273 | 0.198 | 2.824 |
-| V3 | 13335 | 3403 | 2 | 0.0 | 67.5 | 13.710 | 0.252 | 0.193 | 2.646 |
-| V4 | 13871 | 3437 | 0 | 0.0 | 69.3 | 13.351 | 0.282 | 0.190 | 2.537 |
+| V1 | 13043 | 3397 | 2 | 0.5 | 66.0 | 14.012 | 0.254 | 0.198 | 2.774 |
+| V2 | 13334 | 3430 | 0 | 0.5 | 65.3 | 14.162 | 0.241 | 0.200 | 2.832 |
+| V3 | 14363 | 3427 | 2 | 0.0 | 64.2 | 14.411 | 0.263 | 0.204 | 2.940 |
+| V4 | 13578 | 3452 | 0 | 0.0 | 69.0 | 13.398 | 0.259 | 0.201 | 2.693 |
 
 These numbers are from the present RTL, which differs from the first release in
-two ways: the INTT scale pass now reuses the CT/GS multiplier instead of
-instantiating a second `fqmul` (DSP 4 -> 2 in V1/V3), and coefficients can be
-loaded at run time through `wr_en`, which adds a third write source to the
-register-file coefficient RAM (+1.5k to +2.6k LUTs, +12% to +22%). Timing moved
-in both directions (V1 -7.0 MHz, V3 +5.1 MHz), so the earlier table is not
-directly comparable.
+three ways: the INTT scale pass reuses the CT/GS multiplier instead of a second
+`fqmul` (DSP 4 -> 2 in V1/V3); coefficients load at run time through `wr_en`;
+and that write port is now gated to the idle state, which also lets Vivado drop
+about 1.2-1.3k LUTs of write-decode logic from the transform path. The mode input
+is latched at `start` and the RAM writeback is driven by the butterfly's own
+valid, so the FSM no longer restates the pipeline depth. Area and timing moved
+in both directions against the earlier table (V1 +7.7 MHz, V3 -3.3 MHz), so the
+two are different design points rather than a correction of one another.
 
 Readings:
 
-- **SAIF power is flat across the knobs.** 0.190-0.198 W, a 4% spread, even
-  though the knobs move DSP, BRAM, and Fmax. Of that, 0.106 W is device static
-  in every variant; the DSP48s and the half BRAM tile are 2 of 220 and 0.5 of
-  140 of the available resources. On a device this idle, swapping them for LUTs
-  changes neither supply scale nor leakage.
-- **The vectorless estimate is 31-48% high.** 0.252-0.282 W vs 0.190-0.198 W
+- **SAIF power is flat across the knobs.** 0.198-0.204 W, a 3% spread, even
+  though the knobs move DSP, BRAM, LUT count and Fmax. Of that, 0.106 W is device
+  static in every variant; the DSP48s and the half BRAM tile are 2 of 220 and
+  0.5 of 140 of the available resources. On a device this idle, swapping them
+  for LUTs changes neither supply scale nor leakage.
+- **The vectorless estimate is 20-29% high.** 0.241-0.263 W vs 0.198-0.204 W
   SAIF. It assumes generic toggle rates and no activity shape, which for a
   27%-utilized fabric over-reports dynamic power. It is still useful as a
   pre-routing sanity check and is reported here because it is what the tool
   produces in the same run as area and timing.
-- **Ranking depends on the metric.** V4 has the lowest SAIF energy (2.54 uJ)
-  and the highest Fmax   (69.3 MHz); V3 is the smallest (13,335 LUTs); V1 is slowest (58.3 MHz) and
-  most energy-hungry (3.09 uJ). The smallest variant is not the lowest-energy
-  one.
-- **The memory knob is now the stronger of the two.** Taking the zeta ROM out
-  of block RAM (V1 -> V3, V2 -> V4) removes 1031 and 706 LUTs, raises Fmax by
-  9.2 and 4.4 MHz, and lowers SAIF energy by 0.45 and 0.29 uJ. This is the
-  reverse of the first release's result, where the BRAM ROM was cheaper; the
-  direction flipped after the coefficient RAM gained its `wr_en` write port.
-  What the "LUT" side actually is matters: the ROM is read-only, so without
-  the BRAM hint Vivado constant-folds it into a LUT network rather than LUTRAM
-  (`util.rpt` reports `LUT as Memory = 0` in all four variants, and one RAMB18
-  in V1/V2). So this pair compares a RAMB18 plus its read path against LUT
-  logic, not BRAM against distributed RAM. The tile freed is 0.5 of 140.
-- **The multiplier knob still trades LUTs for energy and speed.** Switching the
-  multiplier from LUT to DSP48 (V2 -> V1, V4 -> V3) removes 211 and 536 LUTs
-  (1.4% and 3.9% of the LUT variants), but costs +0.27 uJ and +0.11 uJ of SAIF
-  energy and 6.6 and 1.8 MHz of Fmax. On a part this idle, spending a DSP48 to
-  save LUTs does not pay for itself in energy.
-- All four variants meet the 50 MHz constraint with 2.86-5.57 ns of slack.
+- **Ranking depends on the metric.** V4 has the lowest SAIF energy (2.69 uJ) and
+  the highest Fmax (69.0 MHz); V1 is the smallest (13,043 LUTs) and the coolest
+  (0.198 W); V3 has the highest energy (2.94 uJ) even though it uses a DSP. No
+  single variant wins every column, and the whole energy spread is 9%.
+- **The memory knob does not resolve at this precision.** Removing the zeta ROM
+  from block RAM adds 1320 LUTs in V1 -> V3 and 244 in V2 -> V4, and the Fmax
+  response is +3.7 MHz in one pair and -1.8 MHz in the other. The same effect
+  shows up in the multiplier pair: V3 and V4 differ only in `USE_DSP`, and the
+  DSP build is 785 LUTs *larger* (13,578 -> 14,363, a -785 LUT delta for adding
+  a DSP48 and removing LUT multiplier logic). The only block that can produce
+  that is the read-only ROM, which without the BRAM hint is constant-folded into
+  logic whose cost depends on the surrounding netlist (`util.rpt` reports
+  `LUT as Memory = 0` in all four, so it is not LUTRAM either). The BRAM pair is
+  the one clean A/B: V1 <-> V2 keeps the ROM fixed and moves the multiplier,
+  where the DSP48 saves 291 LUTs, adds 0.7 MHz and removes 0.06 uJ. Area deltas
+  smaller than about 1k LUTs are therefore not attributable to a knob here.
+- **The one stable result is the power.** 0.198-0.204 W across a 10% LUT spread, a
+  DSP-vs-LUT multiplier swap, and a BRAM-vs-logic ROM: on a device at 27%
+  utilization the supply and leakage do not move. That is the finding, and it is
+  a negative one for "obvious area optimizations save energy".
+- All four variants meet the 50 MHz constraint with 4.42-5.52 ns of slack.
 
 `doc/figures/results.png` is the same table as a bar chart, and is regenerated
 from `results.csv` by `tools/plot_results.py` — a figure that disagrees with the
@@ -174,31 +180,32 @@ the reducer alone.
 
 | Variant | LUT | DSP | Fmax (MHz) | P_SAIF (W) | E_SAIF (uJ) |
 |---|---|---|---|---|---|
-| V1 divider | 14544 | 1 | 66.9 | 0.199 | 2.753 |
-| V1 Barrett | 14366 | 2 | 58.3 | 0.195 | 3.092 |
-| V2 divider | 13155 | 0 | 65.0 | 0.193 | 2.747 |
-| V2 Barrett | 14577 | 0 | 64.9 | 0.198 | 2.824 |
-| V3 divider | 12977 | 1 | 67.9 | 0.192 | 2.616 |
-| V3 Barrett | 13335 | 2 | 67.5 | 0.193 | 2.646 |
-| V4 divider | 13706 | 0 | 66.6 | 0.199 | 2.763 |
-| V4 Barrett | 13871 | 0 | 69.3 | 0.190 | 2.537 |
+| V1 divider | 13278 | 1 | 68.7 | 0.198 | 2.666 |
+| V1 Barrett | 13043 | 2 | 66.0 | 0.198 | 2.774 |
+| V2 divider | 13627 | 0 | 67.3 | 0.198 | 2.723 |
+| V2 Barrett | 13334 | 0 | 65.3 | 0.200 | 2.832 |
+| V3 divider | 13468 | 1 | 66.7 | 0.202 | 2.800 |
+| V3 Barrett | 14363 | 2 | 64.2 | 0.204 | 2.940 |
+| V4 divider | 13706 | 0 | 66.8 | 0.202 | 2.795 |
+| V4 Barrett | 13578 | 0 | 69.0 | 0.201 | 2.693 |
 
 What the comparison shows:
 
 - **The divider was not the problem.** The `%` reducer is one multiply-reduce
   datapath shared by every butterfly, and Vivado infers a divider that closes
-  timing at 65.0-67.9 MHz, i.e. in the same range as the Barrett design. Removing
+  timing at 66.7-68.7 MHz, i.e. in the same range as the Barrett design. Removing
   it does not buy a speed win: Fmax moves **both ways** across the variants
-  (-8.6 MHz in V1, +2.7 MHz in V4), which is what you expect from layout noise
+  (-2.7 MHz in V1, +2.2 MHz in V4), which is what you expect from layout noise
   rather than from a datapath change.
-- **The energy difference is inside the noise.** 0.192-0.199 W on the divider
-  side against 0.190-0.198 W with Barrett; at Fmax the energy delta ranges from
-  -0.23 uJ to +0.34 uJ. Neither reducer wins.
-- **The real cost is area, and it is asymmetric.** Barrett costs 165 to 1422
-  LUTs in three of the four variants (+11% in V2), and saves 178 in V1. A
-  divider inferred by the tool and a hand-written shift-add tree are simply not
-  the same shape of logic, and which one is smaller depends on the surrounding
-  variant.
+- **The energy difference is inside the noise.** 0.198-0.202 W on the divider
+  side against 0.198-0.204 W with Barrett; at Fmax the energy delta ranges from
+  -0.10 uJ to +0.14 uJ. Neither reducer wins.
+- **The area difference is small and mostly one-sided.** Barrett is 128 to 293
+  LUTs *smaller* in V1, V2 and V4, and 895 LUTs larger in V3 - the LUT-ROM
+  variant whose folded-ROM cost is the unstable part of this build (see
+  Results). A divider inferred by the tool and a hand-written shift-add tree are
+  simply not the same shape of logic, so the sign of a few hundred LUTs is not
+  a general result either way.
 - **So why change it? Portability and predictability, not PPA.** The Barrett
   reducer contains no divide and no `%`, so it does not depend on the tool's
   divider inference staying the same across versions or targets, and its
@@ -258,7 +265,7 @@ Threats to validity:
 - **Tool variance.** Synthesis seed and placement variance were not
   characterized; the numbers are one routed result per variant.
 - **The readout port has no timing guarantee.** It is combinatorial from
-  `rd_addr` to `rd_data` and unconstrained, measured at 30.6 ns on the slow
+  `rd_addr` to `rd_data` and unconstrained, measured at 29.3 ns on the slow
   corner (`doc/readout_path.rpt`). This is why SDF-annotated gate-level runs
   capture 9-67/256 wrong values: the testbench samples it 25 ns after changing
   the address, inside the path delay. It is a real property of the port, not
@@ -271,17 +278,16 @@ Threats to validity:
 Three commands, from a clean clone:
 
 ```bash
-python3 model/gen_vectors.py     # golden vectors, 6/6 vs a schoolbook oracle
-cd synth && ./run_all.sh         # V1..V4 synth + place + route + area/timing
-./saif_power.sh                  # gate-level activity -> SAIF power
+python3 model/gen_vectors.py                        # golden vectors, 6/6 vs oracle
+(cd synth && ./run_all.sh && ./saif_power.sh)       # V1..V4 synth/route, then SAIF
 ```
 
-Then:
+Then, still in the repository root:
 
 ```bash
 python3 tools/audit.py           # re-derive every published number from the reports
 python3 synth/check_expected.py  # is my build the same answer as the checked-in one?
-cat results/results.csv
+cat synth/results/results.csv
 ```
 
 Step-by-step reproductions, including the GUI path and the expected output at

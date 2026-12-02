@@ -1,6 +1,8 @@
-"""scrub_reports.py - strip this machine's hostname and absolute path from the
-checked-in Vivado reports, so a public clone does not carry someone's hostname
-or home directory. Numbers, dates and everything else are left untouched.
+"""scrub_reports.py - strip this machine's hostname and absolute paths from the
+checked-in Vivado reports, so a public clone does not carry someone's hostname,
+home directory or scratch paths. Numbers, dates and everything else are left
+untouched. Absolute paths outside the repo (the SAIF and DRC scratch files) are
+rewritten to <scratch>/<basename>, which keeps the filename and drops the path.
 
 Idempotent: running it twice changes nothing. It is safe to re-run after
 regenerating reports with ./run_all.sh, ./saif_power.sh or
@@ -27,11 +29,14 @@ REPORT_GLOBS = [
 
 HOST_LINE = re.compile(r"(?m)^(\|\s*Host\s*:\s*).*?( running .*)$")
 ABS_PATH = re.compile(re.escape(ROOT) + r"/?")
+# Anything outside the repo: /tmp, /home, /var, /opt scratch paths.
+SCRATCH_PATH = re.compile(r"(?<![\w<>])/(?:tmp|home|var|opt|scratch)/[\w.+-]+(?:/[\w.+-]+)*")
 
 
 def scrub(text):
     text = HOST_LINE.sub(lambda m: m.group(1) + "<host>" + m.group(2), text)
     text = ABS_PATH.sub("<repo>/", text)
+    text = SCRATCH_PATH.sub(lambda m: "<scratch>/" + os.path.basename(m.group(0)), text)
     return text
 
 

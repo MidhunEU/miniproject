@@ -44,14 +44,16 @@ On Ubuntu, if the xsim link step fails:
   xelab tb_ntt_top -s tb_ntt_sim
   xsim tb_ntt_sim --runall --onfinish quit
   expected:
-    "NTT fwd done at 23770000, cycles=925 trig=0"
-    (the TB loads the 256 coefficients through wr_en first: 257 clocks =
-     5.14 us before START, so the absolute time is 5140000 + 18630000;
-     the cycles counter still reads 925 and is what E = P x T uses)
+    "NTT fwd done at 23790000, cycles=925 trig=0"
     "TB_NTT_TOP PASS: 256/256 fwd match, cycles=925"
     "TB_RD_PORT PASS: 256/256 via rd_data"
+    "INTT inv done, cycles=1186"
     "TB_INVTT_TOP PASS: 256/256 inv roundtrip match"
-
+    (23.79 us absolute: the TB loads the 256 coefficients through wr_en first,
+     257 clocks = 5.14 us before START; the transform itself is 925 x 20 ns =
+     18.5 us plus the start/done handshake. The cycles counter is what
+     E = P x T uses, and the TB now FAILS if it is not exactly 925 forward
+     and 1186 for the INTT round trip.)
   Full NTT across all 6 model vectors (random, all_max, impulse_0, impulse_128, ramp, sparse_alt):
   cp "$REPO"/model/vectors/*.hex "$WORK"/
   xvlog "$REPO"/rtl/barrett.v "$REPO"/rtl/fqmul.v "$REPO"/rtl/butterfly.v "$REPO"/rtl/ntt_top.v "$REPO"/tb/tb_ntt_all_vectors.v
@@ -60,6 +62,7 @@ On Ubuntu, if the xsim link step fails:
   expected: "TB_ALL_VECTORS PASS: 6/6 cases matched fwd + inv roundtrip"
 
 --- 3. Synthesis and implementation ---
+  cd "$REPO"            # sections are independent; do not assume the cwd
   cd synth
   ./run_all.sh
   V1 = DSP + BRAM ROM, V2 = LUT + BRAM ROM, V3 = DSP + LUT-logic ROM,
@@ -72,36 +75,48 @@ On Ubuntu, if the xsim link step fails:
   results.csv now has area, timing, and vectorless power; SAIF columns are blank.
 
 --- 4. SAIF power ---
+  cd "$REPO"
   cd synth
   ./saif_power.sh
   expected per variant:
     "TB_RD_PORT PASS: 256/256 via rd_data"
     "TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=925"
+    "SAIF window ok for V1: done at 19250000ps inside 19500ns"
   then "SAIF DONE" and a refreshed results.csv.
   Outputs: results/V*/power_saif.rpt, results/V*/V*.saif.gz.
+  The script refuses to annotate activity it cannot vouch for: it fails if the
+  netlist run does not pass 256/256, if the SAIF window (default 19500 ns, override
+  with SAIF_WINDOW_NS) closed before `done` at 19.25 us, or if read_saif did not
+  match the hierarchy.
 
 --- 5. Results ---
   cat synth/results/results.csv
 
   variant,LUT,FF,DSP,BRAM,WNS_ns,Fmax_MHz,T_us_925cyc,P_vec_W,E_A_uJ,P_saif_W,E_saif_uJ
-  V1,14366,3389,2,0.5,2.856,58.3,15.858,0.265,4.2024,0.195,3.0923
-  V2,14577,3440,0,0.5,4.582,64.9,14.262,0.273,3.8934,0.198,2.8238
-  V3,13335,3403,2,0.0,5.178,67.5,13.71,0.252,3.455,0.193,2.6461
-  V4,13871,3437,0,0.0,5.567,69.3,13.351,0.282,3.7648,0.19,2.5366
+  V1,13043,3397,2,0.5,4.852,66.0,14.012,0.254,3.559,0.198,2.7744
+  V2,13334,3430,0,0.5,4.69,65.3,14.162,0.241,3.413,0.2,2.8323
+  V3,14363,3427,2,0.0,4.421,64.2,14.411,0.263,3.79,0.204,2.9398
+  V4,13578,3452,0,0.0,5.516,69.0,13.398,0.259,3.47,0.201,2.6929
 
   Placement and routing are seeded but not variance-controlled, so LUT counts
   and WNS can move by a few percent between runs; the knob relations and the
   ~4% power spread are the stable part, not the exact digits. The divider
-  baseline in synth/reducer_baseline/ was measured on an earlier RTL revision
-  and is an A/B of the reducer only.
+  baseline in synth/reducer_baseline/ is rebuilt from this same RTL by
+  reducer_baseline/run_baseline.sh (only barrett.v is swapped), and
+  PROVENANCE.txt records the hash that tools/audit.py re-checks.
 
   Notes on reading the CSV (also in README.md "Results"):
-  - SAIF power is flat (0.190..0.198 W, 4% spread) across all knobs.
-  - Vectorless power is 31..48% high (0.252..0.282 W).
-  - Lowest energy and highest Fmax is V4; fewest LUTs is V3;
-    slowest and highest energy is V1.
-  - Every variant meets the 50 MHz constraint (WNS 2.856..5.567 ns).
+  - SAIF power is flat (0.198..0.204 W, 3% spread) across all knobs.
+  - Vectorless power is 20..29% high (0.241..0.263 W).
+  - Lowest energy and highest Fmax is V4 (2.69 uJ, 69.0 MHz); fewest LUTs is
+    V1 (13043); highest energy is V3 (2.94 uJ).
+  - Every variant meets the 50 MHz constraint (WNS 4.421..5.516 ns).
+  - LUT deltas below ~1k are not attributable to a knob: the LUT-logic zeta ROM
+    is constant-folded into logic, and its cost moves with the surrounding
+    netlist (V3 and V4 differ only in USE_DSP, yet the DSP build is 785 LUTs
+    larger). The BRAM pair V1/V2 is the clean multiplier A/B.
 
+  cd "$REPO"
   python3 synth/compare_reducers.py   # divider baseline vs shift-add Barrett
   (reads synth/reducer_baseline/results.csv; prints the divider vs Barrett table)
 
@@ -134,7 +149,7 @@ On Ubuntu, if the xsim link step fails:
   - SDF: timing-annotated gate-level runs capture 9-67/256 wrong readout values
     because the testbench samples rd_data 25 ns after changing rd_addr, and that
     path is a 256:1 combinational mux from pin to pin with no timing constraint.
-    Measured: 30.6 ns at the slow corner, slack infinite (doc/readout_path.rpt).
+    Measured: 29.3 ns at the slow corner, slack infinite (doc/readout_path.rpt).
     Reproduce with:
       open_checkpoint synth/results/V1/routed.dcp
       report_timing -from [get_ports rd_addr*] -to [get_ports rd_data*]

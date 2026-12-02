@@ -266,6 +266,20 @@ for v in VARIANTS:
           and close(float(got[4]), float(b["E_saif_uJ"]), 0.0006))
     check("README reducer divider row %s matches reducer_baseline/results.csv" % v, ok,
           "doc=%s baseline=%s" % (got, [b["LUT"], b["DSP"], b["Fmax_MHz"], b["P_saif_W"], b["E_saif_uJ"]]))
+    # ... and the Barrett side of the same table is results.csv, so check it too.
+    m = re.search(r"\|\s*" + v + r"\s+Barrett\s*\|\s*(\d+)\s*\|\s*(\d+)\s*\|\s*([\d.]+)\s*\|"
+                  r"\s*([\d.]+)\s*\|\s*([\d.]+)\s*\|", readme)
+    if not m:
+        check("README reducer table has a Barrett row for %s" % v, False, "row not found")
+        continue
+    got = m.groups()
+    r = csvr[v]
+    ok = (got[0] == r["LUT"] and got[1] == r["DSP"]
+          and close(float(got[2]), float(r["Fmax_MHz"]), 0.001)
+          and close(float(got[3]), float(r["P_saif_W"]), 0.0006)
+          and close(float(got[4]), float(r["E_saif_uJ"]), 0.0006))
+    check("README reducer Barrett row %s matches results.csv" % v, ok,
+          "doc=%s csv=%s" % (got, [r["LUT"], r["DSP"], r["Fmax_MHz"], r["P_saif_W"], r["E_saif_uJ"]]))
 
 # ranges and ratios quoted in the readings
 lut_max = max(util[v]["LUT"] for v in VARIANTS)
@@ -299,12 +313,14 @@ check("device static power is identical in all four variants", len(statics) == 1
 check("README device-static value matches the reports", "%.3f W" % statics[0] in readme,
       "reports say %s" % statics)
 
+# Deltas are checked by magnitude and the prose states the direction in words, so
+# a sign convention change cannot make a stale sentence pass.
 for va, vb in [("V1", "V3"), ("V2", "V4")]:
-    d = csvr[va]["LUT"] if False else int(csvr[va]["LUT"]) - int(csvr[vb]["LUT"])
+    d = abs(int(csvr[va]["LUT"]) - int(csvr[vb]["LUT"]))
     check("README memory-knob LUT delta %d (%s -> %s) matches" % (d, va, vb), str(d) in readme,
           "computed %d" % d)
 for va, vb in [("V2", "V1"), ("V4", "V3")]:
-    d = int(csvr[va]["LUT"]) - int(csvr[vb]["LUT"])
+    d = abs(int(csvr[va]["LUT"]) - int(csvr[vb]["LUT"]))
     check("README multiplier-knob LUT delta %d (%s -> %s) matches" % (d, va, vb), str(d) in readme,
           "computed %d" % d)
 
@@ -338,10 +354,10 @@ check("doc/readout_path.rpt is checked in", os.path.exists(readout_rpt), "missin
 if os.path.exists(readout_rpt):
     rr = read(readout_rpt)
     check("readout report measures the rd_addr -> rd_data path", "rd_addr" in rr and "rd_data" in rr, "")
-    check("readout report shows ~30 ns and no constraint",
-          re.search(r"Data Path Delay:\s*3[0-9]\.", rr) is not None and "inf" in rr, "")
+    check("readout report shows ~29 ns and no constraint",
+          re.search(r"Data Path Delay:\s*2[0-9]\.", rr) is not None and "inf" in rr, "")
 check("README and design.md quote the readout measurement",
-      "30.6 ns" in readme and "30.6 ns" in design, "")
+      "29.3 ns" in readme and "29.3 ns" in design, "")
 check("docs do not call the SDF mismatches a simulator artifact",
       not any(s in (readme + reproduce + design)
               for s in ("annotation artifact", "simulator artifact", "not a timing failure")), "")
@@ -394,15 +410,35 @@ except ImportError:
     notes.append("exhaustive d0 bound skipped: numpy not installed")
 
 check("925 cycles == 7x128 butterflies + 7x4 drain + 1", 7 * 128 + 7 * 4 + 1 == CYCLES, "")
+check("1186 INTT cycles == 925 + 256 scale issues + 4 drain + 1",
+      925 + 256 + 4 + 1 == 1186, "")
 check("design.md explains the 925-cycle breakdown", "925" in design and "896" in design, "")
 check("results/README/design use the same cycle count",
       all("925" in read(os.path.join(ROOT, p)) for p in ("README.md", "REPRODUCE.txt")), "")
+check("README and REPRODUCE state the INTT round trip is 1186 cycles",
+      "1186" in readme and "1186" in reproduce, "")
 
 inv128 = pow(128, -1, 3329)
 check("128^-1 mod 3329 == %d" % inv128, inv128 == 3303, str(inv128))
 check("ntt_top.v scales by 3303", "3303" in deadline(read(os.path.join(ROOT, "rtl", "ntt_top.v")), "verilog"), "")
-check("REPRODUCE quotes the measured NTT completion time 23770000",
-      "23770000" in reproduce, "")
+check("REPRODUCE quotes the measured NTT completion time 23790000",
+      "23790000" in reproduce, "")
+check("REPRODUCE does not claim the divider baseline used an older RTL",
+      "earlier RTL revision" not in reproduce, "stale sentence is back")
+# The cycle counts are published numbers, so the testbench must assert them rather
+# than print whatever it measured.
+tb_top_src = read(os.path.join(ROOT, "tb", "tb_ntt_top.v"))
+check("tb_ntt_top.v fails the run if the cycle count moves",
+      "cycles !== 925" in tb_top_src and "cycles !== 1186" in tb_top_src, "")
+check("tb_ntt_all_vectors.v fails a case if the cycle count moves",
+      "cycles !== 925" in read(os.path.join(ROOT, "tb", "tb_ntt_all_vectors.v")), "")
+# The SAIF window must be verified, not assumed: a widened RTL would otherwise
+# close the trace before `done` and still report power from a partial run.
+saif_src = read(os.path.join(ROOT, "synth", "saif_power.sh"))
+check("saif_power.sh fails when the SAIF window ends before done",
+      "SAIF WINDOW TOO SHORT" in saif_src and "done_ps" in saif_src, "")
+check("saif_power.sh fails when the SAIF annotation does not match",
+      "SAIF ANNOTATION DID NOT MATCH" in saif_src, "")
 
 # --------------------------------------------------------------- docs -------
 print("\n== docs: the reproduction course and figure are present and complete ==")
@@ -430,6 +466,19 @@ check("README points at the lab course", "doc/lab/" in readme, "")
 check("README points at the human verification log",
       "doc/lab/VERIFICATION.md" in readme, "")
 
+# --- the claims that were once wrong and must not come back -------------------
+check("the Barrett sweep is described as a superset of q^2 coefficient products",
+      3329 ** 2 == 11082241 and "11,082,241" in readme and "11,082,241" in design,
+      "q^2 = %d" % (3329 ** 2))
+check("the old 11,075,585 count is gone",
+      not any("11,075,585" in t for t in (readme, design, reproduce,
+                                          read(os.path.join(ROOT, "tb", "tb_barrett.v")))), "")
+bfs = deadline(read(os.path.join(ROOT, "rtl", "butterfly.v")), "verilog")
+check("butterfly instantiates fqmul exactly once (CT and GS share it)",
+      len(re.findall(r"fqmul\s+#", bfs)) == 1, str(len(re.findall(r"fqmul\s+#", bfs))))
+check("barrett.v refuses a Q other than 3329 at elaboration",
+      "Q != 3329" in read(os.path.join(ROOT, "rtl", "barrett.v")), "")
+
 # The DRC story is published, so it is checked: 8 checks, 2 of them blocking.
 drc_rpt = os.path.join(ROOT, "doc", "drc_routed.rpt")
 check("doc/drc_routed.rpt is checked in", os.path.exists(drc_rpt), "missing")
@@ -451,6 +500,14 @@ check("zeta ROM is 128 x 12", re.search(r"reg\s*\[11:0\]\s*rom\s*\[0:127\]", ntt
 check("USE_DSP is a module parameter", re.search(r"parameter\s+USE_DSP", ntt) is not None, "")
 check("ROM_BRAM selects the memory knob", "ROM_BRAM" in ntt and "ram_style" in ntt, "")
 check("exactly one butterfly instance", len(re.findall(r"butterfly\s+#", ntt)) == 1, "")
+# Interface contracts that were once violated and must stay fixed.
+check("ntt_top.v latches mode_ct for the run",
+      re.search(r"mode_r\s*<=\s*mode_ct", ntt) is not None and "mode_r ?" in ntt, "")
+check("ntt_top.v only accepts wr_en while idle",
+      "wr_en && st == S_IDLE" in ntt, "")
+check("ntt_top.v drives the writeback from the butterfly's own valid",
+      "if (bf_vld)" in ntt and "wv2" not in ntt, "")
+check("ntt_top.v FSM has a default branch", "default: st<=S_IDLE" in ntt, "")
 
 # ------------------------------------------------------------------ spec -----
 print("\n== spec: design.md 'Spec deltas' against doc/spec.pdf ==")

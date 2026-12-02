@@ -10,7 +10,10 @@ cd "$(dirname "$0")"
 # ./saif_power.sh regenerates them and refreshes results.csv.
 rm -f results/V*/power_saif.rpt results/V*/V*.saif.gz
 VIVADO=${VIVADO:-vivado}
-run_one() { "$VIVADO" -mode batch -log "results/$1/vivado.log" -journal "results/$1/vivado.jou" -source synth_one.tcl -tclargs "$1" "$2" "$3"; }
+run_one() {
+  mkdir -p "results/$1"   # Vivado opens the log before the Tcl script creates the dir
+  "$VIVADO" -mode batch -log "results/$1/vivado.log" -journal "results/$1/vivado.jou" -source synth_one.tcl -tclargs "$1" "$2" "$3"
+}
 run_one V1 1 1
 run_one V2 0 1
 run_one V3 1 0

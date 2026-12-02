@@ -8,7 +8,12 @@
 // Flow: copy ntt_random_in.hex, ntt_random_exp.hex, zeta_rom.hex into run dir.
 module tb_ntt_top;
 `ifdef NETLIST_SIM
-    localparam RD_DLY = 25;   // let the SDF-annotated read mux settle (> 1 clk)
+    // rd_addr -> rd_data is an unconstrained 256:1 mux measured at 29.3 ns on the
+    // routed design (doc/readout_path.rpt), so 25 ns deliberately samples the
+    // PREVIOUS address in an SDF run. The unannotated gate-level run is the one
+    // that passes 256/256 and supplies SAIF activity; register the port in a
+    // board wrapper before sampling it at 50 MHz.
+    localparam RD_DLY = 25;
 `else
     localparam RD_DLY = 1;
 `endif
@@ -30,12 +35,14 @@ module tb_ntt_top;
     );
     reg [11:0] vin [0:255];
     reg [11:0] vexp [0:255];
-    integer i, k, fwd_fails=0, inv_fails=0, rdfails=0;
+    integer i, k, fwd_fails=0, inv_fails=0, rdfails=0, cyc_fails=0;
+    // The cycle count is a published number (T = 925/Fmax), so it is asserted
+    // here rather than typed into collect.py and believed.
     task run_ntt;
         input mode;
         begin
             mode_ct=mode;
-            @(posedge clk); start=1; @(posedge clk); start=0;
+            @(posedge clk); start<=1; @(posedge clk); start<=0;
             wait(done==1); @(posedge clk);
         end
     endtask
@@ -52,13 +59,17 @@ module tb_ntt_top;
         // test dynamic loading through the runtime write port
         for (i=0;i<256;i=i+1) begin
             @(posedge clk);
-            wr_en = 1; wr_addr = i[7:0]; wr_data = vin[i];
+            wr_en <= 1; wr_addr <= i[7:0]; wr_data <= vin[i];
         end
-        @(posedge clk); wr_en = 0;
+        @(posedge clk); wr_en <= 0;
 `endif
         // ---------- forward NTT ----------
         run_ntt(1);
         $display("NTT fwd done at %0t, cycles=%0d trig=%0b", $time, cycles, trig);
+        if (cycles !== 925) begin
+            $display("TB_NTT_TOP CYCLES FAIL: forward NTT took %0d cycles, expected 925", cycles);
+            cyc_fails = cyc_fails + 1;
+        end
 `ifndef NETLIST_SIM
         for (i=0;i<256;i=i+1) begin
             if (dut.ram[i]!==vexp[i]) begin
@@ -66,14 +77,14 @@ module tb_ntt_top;
                 fwd_fails=fwd_fails+1;
             end
         end
-        if (fwd_fails==0) $display("TB_NTT_TOP PASS: 256/256 fwd match, cycles=%0d", cycles);
-        else $display("TB_NTT_TOP FAILS=%0d/256 fwd", fwd_fails);
+        if (fwd_fails==0 && cyc_fails==0) $display("TB_NTT_TOP PASS: 256/256 fwd match, cycles=%0d", cycles);
+        else $display("TB_NTT_TOP FAILS=%0d/256 fwd, cycle_errors=%0d", fwd_fails, cyc_fails);
 `endif
 
         // ---------- output readout through port (both sims; board path) ----------
         // behavioral: ram holds the forward output; netlist: only this port is readable
         for (k=0;k<256;k=k+1) begin
-            rd_addr = k; #RD_DLY;
+            rd_addr <= k; #RD_DLY;
             if (rd_data!==vexp[k]) begin
                 if (rdfails<8) $display("RD_MISMATCH [%0d] port %0h exp %0h", k, rd_data, vexp[k]);
                 rdfails=rdfails+1;
@@ -82,26 +93,30 @@ module tb_ntt_top;
         if (rdfails==0) $display("TB_RD_PORT PASS: 256/256 via rd_data");
         else $display("TB_RD_PORT FAILS=%0d/256", rdfails);
 `ifdef NETLIST_SIM
-        if (rdfails==0) $display("TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=%0d", cycles);
-        else $display("TB_NTT_TOP NETLIST FAILS=%0d/256", rdfails);
+        if (rdfails==0 && cyc_fails==0) $display("TB_NTT_TOP NETLIST PASS: 256/256 via port, cycles=%0d", cycles);
+        else $display("TB_NTT_TOP NETLIST FAILS=%0d/256 cycle_errors=%0d", rdfails, cyc_fails);
 `endif
         // ---------- inverse NTT roundtrip (behavioral only) ----------
 `ifndef NETLIST_SIM
         for (i=0;i<256;i=i+1) begin
             @(posedge clk);
-            wr_en = 1; wr_addr = i[7:0]; wr_data = vexp[i];
+            wr_en <= 1; wr_addr <= i[7:0]; wr_data <= vexp[i];
         end
-        @(posedge clk); wr_en = 0;
+        @(posedge clk); wr_en <= 0;
         run_ntt(0);
-        $display("INTT inv done");
+        $display("INTT inv done, cycles=%0d", cycles);
+        if (cycles !== 1186) begin
+            $display("TB_NTT_TOP CYCLES FAIL: INTT took %0d cycles, expected 1186", cycles);
+            cyc_fails = cyc_fails + 1;
+        end
         for (i=0;i<256;i=i+1) begin
             if (dut.ram[i]!==vin[i]) begin
                 if (inv_fails<8) $display("INV_MISMATCH [%0d] got %0h exp %0h", i, dut.ram[i], vin[i]);
                 inv_fails=inv_fails+1;
             end
         end
-        if (inv_fails==0) $display("TB_INVTT_TOP PASS: 256/256 inv roundtrip match");
-        else $display("TB_INVTT_TOP FAILS=%0d/256 inv", inv_fails);
+        if (inv_fails==0 && cyc_fails==0) $display("TB_INVTT_TOP PASS: 256/256 inv roundtrip match");
+        else $display("TB_INVTT_TOP FAILS=%0d/256 inv, cycle_errors=%0d", inv_fails, cyc_fails);
 `endif
         $finish;
     end

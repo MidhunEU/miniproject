@@ -13,6 +13,15 @@ module barrett #(parameter Q = 3329) (
     input  wire [23:0] p,
     output wire [11:0] r
 );
+    // The shift decompositions, mu and the bit widths all assume Q = 3329. A
+    // different Q would elaborate and quietly return wrong values, so refuse it
+    // in simulation. (Synthesis ignores this block; changing Q is a source edit.)
+    // synthesis translate_off
+    initial if (Q != 3329) begin
+        $display("ERROR: barrett.v is specialised for Q=3329: regenerate mu and the shifts.");
+        $finish;
+    end
+    // synthesis translate_on
     // mu = 5039 = 2^12 + 2^10 - 2^6 - 2^4 - 1
     wire [13:0] q1 = p[23:10];
     wire [26:0] q2 = (q1 << 12) + (q1 << 10) - (q1 << 6) - (q1 << 4) - q1;

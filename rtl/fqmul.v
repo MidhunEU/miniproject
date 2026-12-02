@@ -8,6 +8,10 @@ module fqmul #(parameter Q = 3329, parameter USE_DSP = 1) (
     input  wire [11:0] a, b,
     output reg  [11:0] r
 );
+    // The two branches below are deliberately identical apart from the use_dsp
+    // attribute; Verilog cannot put an attribute behind a generate condition, so
+    // any functional change to the multiply/reduce must be made in both. The
+    // equivalence is checked by tb/tb_fqmul.v, which elaborates one of each.
     generate
         if (USE_DSP == 1) begin : g_dsp
             (* use_dsp = "yes" *) reg [23:0] p1;

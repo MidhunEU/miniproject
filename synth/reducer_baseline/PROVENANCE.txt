@@ -1,3 +1,3 @@
-RTL_NORMALIZED_SHA256 5647c3832abe9c05fb948dda2fd6e3941deca1b553b3eaa9654ac47183d07d40
+RTL_NORMALIZED_SHA256 c1aad94ef8443d9c87ceea86a128c08d7f06362af193fe006a3206965a7e81b4
 files butterfly.v fqmul.v ntt_top.v
 reducer rtl/barrett.v replaced by reducer_baseline/barrett_percent.v

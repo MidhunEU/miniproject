@@ -102,12 +102,14 @@ netlist, not about the source layout. Check it:
 - In the GUI: after **Open Elaborated Design** (Flow Navigator -> RTL Analysis
   -> Open Elaborated Design), use **Report -> Report Utilization** or search the
   schematic for `u_mul`. There is one `fqmul` instance inside `butterfly`.
-- Or after synthesis, `report_utilization` on `butterfly` alone shows at most one
-  DSP48 (in the `USE_DSP=1` build) for the whole butterfly.
+- Or after synthesis, `report_utilization` on `butterfly` alone reports **two**
+  DSP48s in the `USE_DSP=1` build: one for the 12x12 multiply, and one that
+  Vivado absorbs the Barrett final subtract into. Two DSPs, one multiplier.
 
 `tools/audit.py` checks the source-level version of this claim: exactly one
-`butterfly #(` instance in `ntt_top.v`, and `fqmul` instantiated once inside
-`butterfly.v` with a single `u_mul`.
+`butterfly #(` instance in `ntt_top.v`, and exactly one `fqmul #(` instance
+(`u_mul`) inside `butterfly.v` — the CT and GS paths share it, they do not
+instantiate it twice.
 
 ### 4. Switch the knob and see it change
 

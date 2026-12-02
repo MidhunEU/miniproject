@@ -12,12 +12,12 @@ by more than the differences between variants — which is exactly the point of 
 study:
 
 1. **Vectorless**: no simulation, default toggle assumptions. Fast, and on this
-   design it reports **0.252-0.282 W**.
+   design it reports **0.241-0.263 W**.
 2. **SAIF-annotated**: a gate-level simulation logs how often each net actually
    toggled, and that activity is annotated onto the routed netlist. It reports
-   **0.190-0.198 W**.
+   **0.198-0.204 W**.
 
-The gap is 31-48 %. Any conclusion you draw from the vectorless number is a
+The gap is 20-29 %. Any conclusion you draw from the vectorless number is a
 conclusion about Vivado's default assumptions, not about this design. That is why
 the flow goes to the trouble of producing SAIF.
 
@@ -41,7 +41,7 @@ representative.
 > How much do you expect total power to move? ____ % 
 
 (b) is the question the study exists to answer; the answer in the results is
-"about 4 %", i.e. essentially not at all.
+"about 3 %", i.e. essentially not at all.
 
 ## Steps
 
@@ -58,15 +58,16 @@ export LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
 `saif_power.sh` does, per variant: open the routed checkpoint, write a
 timesim netlist, compile it **without SDF**, run `tb_ntt_top` with SAIF logging
 on for 19,500 ns, refuse to continue unless that run prints
-`TB_NTT_TOP NETLIST PASS: 256/256 via port`, then `read_saif` + `report_power`
-on the routed design. Expect about 5-8 min per variant.
+`TB_NTT_TOP NETLIST PASS: 256/256 via port`, check that the logged `done` time
+really falls inside the window, then `read_saif` + `report_power` on the routed
+design. Expect about 5-8 min per variant.
 
 ### 2. Why the window is 19,500 ns
 
 In netlist mode the testbench does **not** load through `wr_en` (that path is
 `ifndef NETLIST_SIM`); the RAM comes preloaded from `RAM_INIT`, so `done` arrives
-at 18.63 us. The window closes at 19.5 us: after the transform, before the
-5x256-cycle readout sweep. So the activity captured is the NTT itself — the
+at about 19.3 us (the reset hold plus 925 cycles). The window closes at 19.5 us:
+after the transform, before the 256-read readout sweep. So the activity captured is the NTT itself — the
 896-issue burst — not the readout.
 
 That is a deliberate choice, and it is also a limitation: a different workload
@@ -86,12 +87,12 @@ checked in (`synth/results/V1/V1.saif.gz`). In the GUI:
    report_power
    ```
 
-3. In the report, read the **Summary** table: `Total On-Chip Power` 0.195 W,
-   `Dynamic` 0.090 W, `Device Static` 0.106 W. Then open the **On-Chip
+3. In the report, read the **Summary** table: `Total On-Chip Power` 0.198 W,
+   `Dynamic` 0.092 W, `Device Static` 0.106 W. Then open the **On-Chip
    Components** table to see where the dynamic power sits.
 
-Expected for V1: 0.195 W total. Compare with the vectorless report from lab 6,
-`synth/results/V1/power_vectorless.rpt`: 0.265 W.
+Expected for V1: 0.198 W total. Compare with the vectorless report from lab 6,
+`synth/results/V1/power_vectorless.rpt`: 0.254 W.
 
 ### 4. Capture your own SAIF (advanced, optional)
 
@@ -118,7 +119,8 @@ reference implementation; treat the GUI run as a cross-check.
 
 An SDF-annotated gate-level run is the "most accurate" option, and here it is the
 one that fails: with delay annotation, 9-67 of 256 captured readout values are
-wrong, depending on the corner.
+wrong, depending on the corner (that count is from the earlier build; the port
+and the 25 ns sample are unchanged).
 
 That is not simulator noise, and it is worth understanding rather than
 explaining away. `rd_data` is `ram[rd_addr]`, a 256:1 mux from an input pin to
@@ -130,9 +132,9 @@ open_checkpoint <repo>/synth/results/V1/routed.dcp
 report_timing -from [get_ports rd_addr*] -to [get_ports rd_data*]
 ```
 
-Expected: **30.6 ns** data path delay at the slow corner (4.6 ns logic, 26.0 ns
+Expected: **29.3 ns** data path delay at the slow corner (4.9 ns logic, 24.4 ns
 routing), `Slack: inf` — unconstrained. The testbench changes `rd_addr` and
-samples `rd_data` 25 ns later. 25 < 30.6, so it samples the *previous* address's
+samples `rd_data` 25 ns later. 25 < 29.3, so it samples the *previous* address's
 value. The corner dependence follows directly: fewer paths are longer than 25 ns
 at the fast corner, but some still are.
 
@@ -146,17 +148,17 @@ wrapper job, and this is the first item on that list.
 
 | Variant | Vectorless (W) | SAIF (W) | Over-estimate | Static (W) |
 |---|---|---|---|---|
-| V1 | 0.265 | 0.195 | +36 % | 0.106 |
-| V2 | 0.273 | 0.198 | +38 % | 0.106 |
-| V3 | 0.252 | 0.193 | +31 % | 0.106 |
-| V4 | 0.282 | 0.190 | +48 % | 0.106 |
+| V1 | 0.254 | 0.198 | +28 % | 0.106 |
+| V2 | 0.241 | 0.200 | +21 % | 0.106 |
+| V3 | 0.263 | 0.204 | +29 % | 0.106 |
+| V4 | 0.259 | 0.201 | +29 % | 0.106 |
 
-- Vectorless is high by a third, and *inconsistently*: the over-estimate varies
-  from 31 % to 48 %. So it cannot even be used to rank the variants.
+- Vectorless is high by a quarter, and *inconsistently*: the over-estimate varies
+  from 21 % to 29 %. So it should not be used to rank the variants.
 - Static power is identical in all four (0.106 W): same device, same
   temperature/voltage assumptions, and the LUT/DSP/BRAM differences are too small
   to move leakage.
-- Dynamic power spans 0.084-0.092 W. That is where the 4 % total spread comes
+- Dynamic power spans 0.092-0.098 W. That is where the 3 % total spread comes
   from, and it is roughly the noise floor of this comparison.
 
 ## If that did not happen
@@ -173,8 +175,8 @@ wrapper job, and this is the first item on that list.
 
 - [ ] regenerated SAIF power myself: ______ (date)
 - [ ] V1 total / dynamic / static: ____ / ____ / ____ W
-- [ ] prediction (a) ____ , measured +36 % (V1)
-- [ ] prediction (b) ____ % , measured 4 % spread
+- [ ] prediction (a) ____ , measured +28 % (V1)
+- [ ] prediction (b) ____ % , measured 3 % spread
 - [ ] opened `routed.dcp` in the GUI and annotated by hand: yes / no
 
 Next: fill in [VERIFICATION.md](VERIFICATION.md), then read

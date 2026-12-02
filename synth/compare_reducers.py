@@ -16,7 +16,8 @@ def load(path):
 
 
 def fmt(v):
-    return f"{float(v):.4f}"
+    """Blank cells mean the SAIF run has not happened yet - print n/a, not 0.0."""
+    return "n/a" if v == "" else f"{float(v):.4f}"
 
 
 base = load(BASE)
@@ -27,6 +28,6 @@ cols = ["LUT", "FF", "DSP", "BRAM", "WNS_ns", "Fmax_MHz",
 print(f"{'variant':7s} {'metric':12s} {'divider':>10s} {'barrett':>10s} {'delta':>10s}")
 for v in ["V1", "V2", "V3", "V4"]:
     for k in cols:
-        b = float(base[v][k]) if base[v][k] != "" else 0.0
-        c = float(curr[v][k]) if curr[v][k] != "" else 0.0
-        print(f"{v:7s} {k:12s} {fmt(b):>10s} {fmt(c):>10s} {c - b:+10.4f}")
+        b, c = base[v][k], curr[v][k]
+        delta = "n/a" if (b == "" or c == "") else f"{float(c) - float(b):+10.4f}"
+        print(f"{v:7s} {k:12s} {fmt(b):>10s} {fmt(c):>10s} {delta:>10s}")

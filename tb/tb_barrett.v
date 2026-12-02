@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 // tb_barrett.v - EXHAUSTIVE equivalence check of the shift-add reducer.
 // Sweeps every 24-bit p in [0, 2^24-1] and compares r against p % Q. This
-// includes all 11,075,585 coefficient products, and proves the 0 <= d < 2Q
+// includes all 3329^2 = 11,082,241 coefficient products, and proves the 0 <= d < 2Q
 // bound that makes one conditional subtract sufficient. The DUT is
 // combinational; the 1 ns settle per vector makes the full sweep ~15 ms of
 // simulation time. `%` appears only here, as the golden oracle; the

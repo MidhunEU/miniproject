@@ -41,6 +41,10 @@ The original write-up's figures are kept alongside:
 - CT forward: `a' = a + b*z`, `b' = a - b*z` (mod q).
 - GS inverse: `a' = a + b`, `b' = (b - a)*z` (mod q).
 - `fqmul` is 2-stage: product register, then shift-add Barrett reduction.
+- `mode_ct` is sampled at `start` and latched into `mode_r` for the whole run,
+  so a mid-transform change cannot flip the layer schedule or the zeta
+  direction. The RAM writeback is triggered by the butterfly's own
+  `valid_out`, so the pipeline depth is not restated in the FSM.
 - One butterfly is issued per cycle; the 2-stage latency is absorbed by the
   writeback pipeline. Forward NTT = 925 cycles = 896 butterfly issues
   (7 layers x 128) + 7 x 4 drain cycles + 1.
@@ -49,7 +53,10 @@ The original write-up's figures are kept alongside:
 ## Memory
 
 - Coefficient RAM: 256 x 12, in-place, 2 read + 2 write ports. On 7-series
-  this maps to registers (Vivado Synth 8-4767); it is not a BRAM/LUTRAM.
+  this maps to registers (Vivado Synth 8-4767); it is not a BRAM/LUTRAM. The
+  external `wr_en`/`wr_addr`/`wr_data` port is honoured only while `S_IDLE`;
+  a write asserted during a transform is ignored instead of landing between
+  layers. Inputs therefore load first, then `start` is asserted.
 - Zeta ROM: 128 x 12, single read port, contents fixed at elaboration. The
   memory knob puts it in one RAMB18 (V1, V2) or, with the BRAM hint removed,
   lets Vivado constant-fold it into a LUT network (V3, V4). It is never
@@ -61,20 +68,20 @@ The original write-up's figures are kept alongside:
 
 `rd_data` is `ram[rd_addr]`: a 256:1 mux from an input pin to an output pin,
 with no clock in the path and therefore no timing constraint. Measured on the
-routed V1 design: **30.6 ns at the slow corner** (4.6 ns logic, 26.0 ns
+routed V1 design: **29.3 ns at the slow corner** (4.9 ns logic, 24.4 ns
 routing, slack infinite); the report is checked in as `doc/readout_path.rpt`.
 
 Three consequences, all of them load-bearing:
 
-- A gate-level testbench must wait longer than ~31 ns between changing
-  `rd_addr` and sampling `rd_data`. `tb/tb_ntt_top.v` waits 25 ns in netlist
+- A gate-level testbench must wait longer than the measured 29.3 ns path
+  between changing `rd_addr` and sampling `rd_data`. `tb/tb_ntt_top.v` waits 25 ns in netlist
   mode, which is why SDF-annotated runs capture the previous address's value
   on 9-67 of 256 outputs. The unannotated run passes 256/256 and is what
   supplies the power activity.
 - On a board, this port cannot be sampled at 50 MHz. It needs a register and a
   read-request/valid handshake, or a readout clock well below 30 MHz. That is
   wrapper work for the hardware phase, deliberately not done here.
-- The clocked datapath is separate: it closes at 50 MHz with 2.86-5.57 ns of
+- The clocked datapath is separate: it closes at 50 MHz with 4.42-5.52 ns of
   slack across the four variants.
 
 ## Board boundary (deliberately not crossed)
@@ -119,7 +126,7 @@ constant multiplies by `mu` and `q`.
 - `model/model.py`: plain `% 3329` golden model; 6/6 polynomial products
   match a schoolbook negacyclic oracle.
 - `tb/tb_barrett.v`: exhaustive over all 2^24 = 16,777,216 24-bit inputs, a
-  superset of the 11,075,585 possible coefficient products.
+  superset of the 3329^2 = 11,082,241 possible coefficient products.
 - `tb/tb_fqmul.v`: both multiplier styles against `(a*b) % 3329`.
 - `tb/tb_butterfly.v`: CT and GS corners, including `a+b > 4095`.
 - `tb/tb_ntt_top.v`: full 256-point forward NTT and INTT round trip. The same

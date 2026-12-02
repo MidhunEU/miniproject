@@ -57,20 +57,24 @@ xsim tb_ntt_sim --runall --onfinish quit
 Expected, in this order:
 
 ```
-NTT fwd done at 23770000, cycles=925 trig=0
+NTT fwd done at 23790000, cycles=925 trig=0
 TB_NTT_TOP PASS: 256/256 fwd match, cycles=925
 TB_RD_PORT PASS: 256/256 via rd_data
+INTT inv done, cycles=1186
 TB_INVTT_TOP PASS: 256/256 inv roundtrip match
 ```
 
-Read the time: **23.77 us** absolute, of which 5.14 us is loading. The testbench
+Read the time: **23.79 us** absolute, of which 5.14 us is loading. The testbench
 drives `wr_en` for 256 clocks (plus one deassert) = 257 x 20 ns = 5.14 us, then
-asserts `start`. The NTT itself is 18.63 us. The `cycles` counter reads 925
-either way — it only counts while `trig` is high.
+asserts `start`. The transform is 925 x 20 ns = 18.5 us; the remaining ~0.15 us
+is the start/done handshake the testbench waits on. The `cycles` counter reads
+925 either way — it only counts while `trig` is high.
 
-This distinction matters: if you quote "23.77 us per NTT" in a report, you are
+This distinction matters: if you quote "23.79 us per NTT" in a report, you are
 quoting the testbench's loading strategy, not the design. The design's number is
-925 cycles at whatever clock you give it.
+925 cycles at whatever clock you give it. The testbench now fails the run if
+`cycles` is not exactly 925 (forward) or 1186 (INTT round trip), so this number
+cannot drift silently.
 
 ### 2. Same in the GUI, and step through the layers
 
@@ -120,8 +124,8 @@ this as a spec delta, and the round-trip PASS is the proof for *this* choice.
 |---|---|---|
 | `TB_NTT_TOP FAILS=256/256` | hex files not in the sim working directory | copy them into `.../behav/xsim/` |
 | `done` never rises | `rst` still high, or `start` too short | TB holds `start` one cycle; check `trig` |
-| `cycles` reads 1182 | you are reading absolute time / 20 ns | `cycles` counts from `start`, not from time 0 |
-| `NTT fwd done at 18630000` | you ran the netlist-mode TB (`NETLIST_SIM`) | behavioral run has the 5.14 us load |
+| `cycles` reads 1186 | you are looking at the INTT half of the run | the forward NTT is 925; 1186 is the forward + scale pass |
+| `NTT fwd done at ~19250000` | you ran the netlist-mode TB (`NETLIST_SIM`) | behavioral run has the 5.14 us load phase |
 | first few coefficients wrong only | vector file mismatch (in vs exp swapped) | both are 256 lines; `_in` is the input |
 
 ## Sign-off
