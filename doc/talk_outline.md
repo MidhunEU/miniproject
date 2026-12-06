@@ -12,7 +12,7 @@ numbers and say so — the shape of the story does not change.
 > "I built a 256-point NTT engine for ML-KEM on a Zynq-7000, one butterfly, 925
 > cycles, and characterised it on four implementation variants. My question was
 > whether the obvious area optimizations — DSP instead of LUT multiplier, BRAM
-> instead of LUT ROM — also save energy. They don't: total power stays within 4 %
+> instead of LUT ROM — also save energy. They don't: total power stays within 3 %
 > across all four, so the answer is no. The two things that did move are area and
 > Fmax, and one of them moved in the direction I didn't expect. Everything is
 > reproducible: exhaustive reducer check, six vectors, an audit script that

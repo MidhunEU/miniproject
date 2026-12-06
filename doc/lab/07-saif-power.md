@@ -17,7 +17,7 @@ study:
    toggled, and that activity is annotated onto the routed netlist. It reports
    **0.198-0.204 W**.
 
-The gap is 20-29 %. Any conclusion you draw from the vectorless number is a
+The gap is 21-29 %. Any conclusion you draw from the vectorless number is a
 conclusion about Vivado's default assumptions, not about this design. That is why
 the flow goes to the trouble of producing SAIF.
 
@@ -66,9 +66,11 @@ design. Expect about 5-8 min per variant.
 
 In netlist mode the testbench does **not** load through `wr_en` (that path is
 `ifndef NETLIST_SIM`); the RAM comes preloaded from `RAM_INIT`, so `done` arrives
-at about 19.3 us (the reset hold plus 925 cycles). The window closes at 19.5 us:
-after the transform, before the 256-read readout sweep. So the activity captured is the NTT itself — the
-896-issue burst — not the readout.
+at about 19.25 us (the reset hold plus 925 cycles). The window closes at 19.5 us,
+which is after the transform but **inside** the 256-address readout sweep: the
+first ~9 addresses (about 0.25 us of a roughly 6.4 us sweep) are in the trace.
+So the activity captured is the NTT plus a sliver of readout - the readout's own
+contribution is not separately measured.
 
 That is a deliberate choice, and it is also a limitation: a different workload
 (repeated transforms, back-to-back, cache-warm) would change the dynamic power.
@@ -80,12 +82,24 @@ checked in (`synth/results/V1/V1.saif.gz`). In the GUI:
 
 1. Open the implemented design: **Flow Navigator -> Open Implemented Design**, or
    the Tcl console `open_checkpoint <repo>/synth/results/V1/routed.dcp`.
-2. Annotate the activity, stripping the testbench path:
+2. The checked-in trace is gzipped. Decompress it first - **do not** hand
+   `read_saif` the `.saif.gz`:
+
+   ```bash
+   gunzip -kf synth/results/V1/V1.saif.gz
+   ```
+
+   then annotate the activity, stripping the testbench path:
 
    ```tcl
-   read_saif -strip_path tb_ntt_top/dut <repo>/synth/results/V1/V1.saif.gz
+   read_saif -strip_path tb_ntt_top/dut <repo>/synth/results/V1/V1.saif
    report_power
    ```
+
+   This build accepts a `.saif.gz`, annotates nothing and prints **no warning**:
+   you get the vectorless number (0.254 W for V1) with the report still labelled
+   `Simulation Activity File`. The tell is that `Total On-Chip Power` equals the
+   vectorless report; `saif_power.sh` checks exactly that after `report_power`.
 
 3. In the report, read the **Summary** table: `Total On-Chip Power` 0.198 W,
    `Dynamic` 0.092 W, `Device Static` 0.106 W. Then open the **On-Chip
@@ -169,7 +183,7 @@ wrapper job, and this is the first item on that list.
 | `SAIF SIM FAILED for V1` | netlist run did not pass 256/256 | the script refuses on purpose; read its xsim log |
 | power identical to vectorless | you opened a different checkpoint | annotate the routed dcp, not the synthesized one |
 | `read_saif` error "no matching objects" | SAIF from another variant | one SAIF per variant, same top |
-| `.saif.gz` unreadable | it is gzipped | `read_saif` takes it directly; for GUI tools, `gunzip -k` first |
+| power equals the vectorless report after `read_saif` | the annotation silently missed: wrong `-strip_path`, or a `.saif.gz` handed straight to `read_saif` (errors on nothing, annotates nothing) | `gunzip -kf` the trace, check `-strip_path` against the elaborated hierarchy, rerun `report_power` |
 
 ## Sign-off
 

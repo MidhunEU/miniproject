@@ -100,14 +100,14 @@ On Ubuntu, if the xsim link step fails:
 
   Placement and routing are seeded but not variance-controlled, so LUT counts
   and WNS can move by a few percent between runs; the knob relations and the
-  ~4% power spread are the stable part, not the exact digits. The divider
+  3% power spread are the stable part, not the exact digits. The divider
   baseline in synth/reducer_baseline/ is rebuilt from this same RTL by
   reducer_baseline/run_baseline.sh (only barrett.v is swapped), and
   PROVENANCE.txt records the hash that tools/audit.py re-checks.
 
   Notes on reading the CSV (also in README.md "Results"):
   - SAIF power is flat (0.198..0.204 W, 3% spread) across all knobs.
-  - Vectorless power is 20..29% high (0.241..0.263 W).
+  - Vectorless power is 21..29% high (0.241..0.263 W).
   - Lowest energy and highest Fmax is V4 (2.69 uJ, 69.0 MHz); fewest LUTs is
     V1 (13043); highest energy is V3 (2.94 uJ).
   - Every variant meets the 50 MHz constraint (WNS 4.421..5.516 ns).
@@ -147,7 +147,8 @@ On Ubuntu, if the xsim link step fails:
   - routed.dcp is not committed (large). Run ./run_all.sh before ./saif_power.sh.
   - collect.py asserts that the DSP and BRAM knobs actually change the netlist.
   - SDF: timing-annotated gate-level runs capture 9-67/256 wrong readout values
-    because the testbench samples rd_data 25 ns after changing rd_addr, and that
+    (an earlier build's count; not re-run since) because the testbench samples
+    rd_data 25 ns after changing rd_addr, and that
     path is a 256:1 combinational mux from pin to pin with no timing constraint.
     Measured: 29.3 ns at the slow corner, slack infinite (doc/readout_path.rpt).
     Reproduce with:

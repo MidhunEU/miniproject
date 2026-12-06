@@ -303,8 +303,15 @@ check("README SAIF spread (%d%%) matches" % spread, "%d%% spread" % spread in re
 check("README SAIF range matches", "%.3f-%.3f W" % (pmin, pmax) in readme,
       "computed %.3f-%.3f W" % (pmin, pmax))
 
-ratios = [100.0 * (pvec[v]["total"] / psaif[v]["total"] - 1.0) for v in VARIANTS]
-lo, hi = int(round(min(ratios))), int(round(max(ratios)))
+# The reports carry 3 decimals, so milliwatts are the real precision; dividing the
+# floats directly gives 20.499999999999996 for the 20.5 % case. Rounded half up,
+# the published range is 21-29 %.
+def over_pct(v):
+    ts = int(round(psaif[v]["total"] * 1000))
+    tv = int(round(pvec[v]["total"] * 1000))
+    return 100.0 * (tv - ts) / ts
+ratios = [over_pct(v) for v in VARIANTS]
+lo, hi = int(min(ratios) + 0.5), int(max(ratios) + 0.5)
 check("README vectorless over-estimate (%d-%d%%) matches" % (lo, hi), "%d-%d%%" % (lo, hi) in readme,
       "computed %d-%d%% (%.2f..%.2f)" % (lo, hi, min(ratios), max(ratios)))
 
@@ -439,6 +446,22 @@ check("saif_power.sh fails when the SAIF window ends before done",
       "SAIF WINDOW TOO SHORT" in saif_src and "done_ps" in saif_src, "")
 check("saif_power.sh fails when the SAIF annotation does not match",
       "SAIF ANNOTATION DID NOT MATCH" in saif_src, "")
+# A guard is only worth having if its pattern matches the tool's actual message, so
+# run the pattern taken from the script against the line Vivado 2026.1 emits.
+guard = re.search(r'grep -qiE "([^"]+)"', saif_src)
+vivado_warn = ('WARNING: [Power 33-395] Could not find -strip_path argument '
+               '"tb_ntt_top/nope" in net(s).')
+check("saif_power.sh's annotation guard matches Vivado 2026.1's warning",
+      guard is not None and re.search(guard.group(1), vivado_warn, re.I) is not None,
+      "pattern %r does not match %r" % (guard.group(1) if guard else None, vivado_warn))
+# And the load-bearing check is positive: SAIF and vectorless power must differ.
+check("saif_power.sh compares the SAIF report with the vectorless one",
+      "SAIF ANNOTATION PRODUCED VECTORLESS ACTIVITY" in saif_src
+      and "power_vectorless.rpt" in saif_src, "")
+for v in VARIANTS:
+    d = abs(psaif[v]["total"] - pvec[v]["total"])
+    check("%s SAIF power differs from vectorless by %.1f mW, so that check can fire" % (v, 1000 * d),
+          d > 0.002, "%.4f vs %.4f W" % (psaif[v]["total"], pvec[v]["total"]))
 
 # --------------------------------------------------------------- docs -------
 print("\n== docs: the reproduction course and figure are present and complete ==")
@@ -507,7 +530,37 @@ check("ntt_top.v only accepts wr_en while idle",
       "wr_en && st == S_IDLE" in ntt, "")
 check("ntt_top.v drives the writeback from the butterfly's own valid",
       "if (bf_vld)" in ntt and "wv2" not in ntt, "")
-check("ntt_top.v FSM has a default branch", "default: st<=S_IDLE" in ntt, "")
+check("ntt_top.v FSM default branch returns to idle and clears the run signals",
+      "default: begin" in ntt
+      and "st<=S_IDLE; trig<=0; done<=0; bf_valid<=0;" in ntt, "")
+check("no published text still claims the pipeline depth is not restated",
+      not any(s in t for t in (ntt, design, readme)
+              for s in ("no longer restates the pipeline depth",
+                        "not restated in the FSM",
+                        "no longer duplicated in the top level")),
+      "the address/mode alignment and the drain still assume two cycles")
+
+# ------------------------------------------------------- stale claims ------
+print("\n== stale claims: old numbers must have left, not just been joined ==")
+talk = read(os.path.join(ROOT, "doc", "talk_outline.md"))
+published = {"README.md": readme, "REPRODUCE.txt": reproduce,
+             "doc/design.md": design, "doc/talk_outline.md": talk}
+for pat in ("2.86-5.57", "58.3-69.3", "15.858", "13.71 "):
+    check("no published doc still quotes %r (a v1.0.0 value)" % pat,
+          not any(pat in t for t in published.values()),
+          ", ".join(k for k, t in published.items() if pat in t))
+stale_pct = re.compile(r"(?:~|about )?4\s*%\s*(?:power\s*)?spread|within 4\s*%")
+check("no published doc still says the SAIF spread is 4% (it is 3%)",
+      not any(stale_pct.search(t) for t in published.values()),
+      ", ".join(k for k, t in published.items() if stale_pct.search(t)))
+# Any "x.xx-y.yy ns" range in the docs has to be the measured slack range, so a
+# new stale copy fails here rather than only when someone reads the line.
+rng = re.compile(r"(\d+\.\d+)-(\d+\.\d+) ns")
+for name, text in published.items():
+    for a, b in rng.findall(text):
+        check("%s quotes the measured slack range %s-%s ns" % (name, a, b),
+              abs(float(a) - wn_lo) < 0.005 and abs(float(b) - wn_hi) < 0.005,
+              "measured %.3f-%.3f ns" % (wn_lo, wn_hi))
 
 # ------------------------------------------------------------------ spec -----
 print("\n== spec: design.md 'Spec deltas' against doc/spec.pdf ==")

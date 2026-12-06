@@ -3,8 +3,10 @@
 # Per variant: routed.dcp -> timesim netlist -> xvlog/xelab (NO SDF) -> xsim run with
 # SAIF logging -> vivado read_saif + report_power -> results/<V>/power_saif.rpt (+ .saif.gz).
 #
-# SAIF_WINDOW_NS=<ns> controls the activity window (default 19500: reset + one NTT,
-# stopping before the readout sweep). The script fails if the trace ends before `done`.
+# SAIF_WINDOW_NS=<ns> controls the activity window (default 19500: reset + one NTT
+# plus the first ~9 readout cycles). The script fails if the trace ends before
+# `done`, and also if the window runs more than SAIF_TAIL_NS (default 300) past it,
+# which would fold the 256-address readout sweep into "NTT power".
 #
 # Why no SDF: the testbench samples the readout port 25 ns after changing rd_addr. That
 # port is a 256:1 combinational mux straight from an input pin to an output pin and is
@@ -50,11 +52,13 @@ EOF
       -L simprims_ver -L unisims_ver -L secureip -timescale 1ns/1ps --sdfnowarn > xelab.log 2>&1 )
   # 3) TB $readmemh files must sit in the xsim working dir (else 256/256 spurious fails)
   cp "$HEX/ntt_random_in.hex" "$HEX/ntt_random_exp.hex" "$HEX/zeta_rom.hex" "$d/"
-  # SAIF window: reset + the transform, deliberately stopping before the rd_data
-  # readout sweep so the captured activity is the NTT itself. The window is not
-  # trusted blindly - the measured `done` time is checked against it below, so a
-  # longer RTL fails the flow instead of silently powering a truncated trace.
+  # SAIF window: reset + the transform, and whatever is left of the window after
+  # `done` - about 9 of the 256 readout addresses (~0.25 us of a ~6.4 us sweep).
+  # The window is checked from both sides: a longer RTL fails instead of silently
+  # powering a truncated trace, and a window that runs far past `done` would fold
+  # the readout sweep into the number.
   WINDOW_NS=${SAIF_WINDOW_NS:-19500}
+  TAIL_NS=${SAIF_TAIL_NS:-300}
   cat > "$d/cmds.tcl" <<EOF
 open_saif $d/$V.saif
 log_saif [get_objects -r /tb_ntt_top/dut/*]
@@ -79,7 +83,13 @@ EOF
     echo "SAIF WINDOW TOO SHORT for $V: done at ${done_ps}ps, window ${WINDOW_NS}ns - raise SAIF_WINDOW_NS"
     exit 1
   fi
-  echo "SAIF window ok for $V: done at ${done_ps}ps inside ${WINDOW_NS}ns"
+  tail_ns=$(( (WINDOW_NS * 1000 - done_ps) / 1000 ))
+  if [ "$tail_ns" -gt "$TAIL_NS" ]; then
+    echo "SAIF WINDOW RUNS PAST done for $V: done at ${done_ps}ps, window ${WINDOW_NS}ns (${tail_ns}ns of readout inside it)"
+    echo "  that folds the readout sweep into the reported NTT power; lower SAIF_WINDOW_NS or raise SAIF_TAIL_NS deliberately"
+    exit 1
+  fi
+  echo "SAIF window ok for $V: done at ${done_ps}ps, ${tail_ns}ns of trailing readout inside ${WINDOW_NS}ns"
   gzip -c "$d/$V.saif" > "$ROOT/results/$V/$V.saif.gz"
   # 4) annotate activity on the routed design + report power
   cat > "$d/power_saif.tcl" <<EOF
@@ -92,10 +102,35 @@ EOF
     echo "POWER REPORT FAILED for $V; see $d/power.log"; exit 1
   fi
   # read_saif silently falls back to default activity if the hierarchy does not
-  # match. If the annotation missed, the report is vectorless wearing a SAIF name.
-  if grep -qiE "WARNING.*(no matching|not found|could not be applied)" "$d/power.log"; then
+  # match. Vivado 2026.1 says "WARNING: [Power 33-395] Could not find -strip_path
+  # argument ... in net(s)." - and for an input it cannot read at all (a .saif.gz,
+  # for instance) it says nothing. If the annotation missed, the report is
+  # vectorless wearing a SAIF name, so warn on the known message and then check the
+  # result positively: SAIF and vectorless power must not agree.
+  if grep -qiE "WARNING.*(no matching|not found|could not find|could not be applied)" "$d/power.log"; then
     echo "SAIF ANNOTATION DID NOT MATCH for $V; see $d/power.log"; exit 1
   fi
+  python3 - "$ROOT/results/$V/power_saif.rpt" "$ROOT/results/$V/power_vectorless.rpt" "$V" <<'PY'
+import re, sys
+
+def summary(path):
+    s = open(path).read()
+    t = re.search(r"Total On-Chip Power \(W\)\s*\|\s*([0-9.]+)", s)
+    d = re.search(r"Dynamic \(W\)\s*\|\s*([0-9.]+)", s)
+    if not (t and d):
+        sys.exit("SAIF CHECK: cannot parse %s" % path)
+    return float(t.group(1)), float(d.group(1))
+
+try:
+    ts, ds = summary(sys.argv[1])
+    tv, dv = summary(sys.argv[2])
+except FileNotFoundError as e:
+    sys.exit("SAIF CHECK: %s is missing - run ./run_all.sh first" % e.filename)
+if abs(ts - tv) < 0.002 and abs(ds - dv) < 0.002:
+    sys.exit("SAIF ANNOTATION PRODUCED VECTORLESS ACTIVITY for %s: %.3f W / %.3f W dynamic, "
+             "identical to power_vectorless.rpt" % (sys.argv[3], ts, ds))
+print("SAIF check ok for %s: %.3f W (vectorless %.3f W)" % (sys.argv[3], ts, tv))
+PY
 done
 python3 "$ROOT/collect.py"
 echo "SAIF DONE"

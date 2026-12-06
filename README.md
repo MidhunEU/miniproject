@@ -113,15 +113,24 @@ CSV and raw Vivado reports are in `synth/results/`.
 | V3 | 14363 | 3427 | 2 | 0.0 | 64.2 | 14.411 | 0.263 | 0.204 | 2.940 |
 | V4 | 13578 | 3452 | 0 | 0.0 | 69.0 | 13.398 | 0.259 | 0.201 | 2.693 |
 
-These numbers are from the present RTL, which differs from the first release in
-three ways: the INTT scale pass reuses the CT/GS multiplier instead of a second
-`fqmul` (DSP 4 -> 2 in V1/V3); coefficients load at run time through `wr_en`;
-and that write port is now gated to the idle state, which also lets Vivado drop
-about 1.2-1.3k LUTs of write-decode logic from the transform path. The mode input
-is latched at `start` and the RAM writeback is driven by the butterfly's own
-valid, so the FSM no longer restates the pipeline depth. Area and timing moved
-in both directions against the earlier table (V1 +7.7 MHz, V3 -3.3 MHz), so the
-two are different design points rather than a correction of one another.
+These numbers are from the present RTL. Against `v1.0.0` the interface changed in
+three places: `mode_ct` is now latched at `start`, the external `wr_en` port is
+honoured only in `S_IDLE`, and the RAM write enable follows the butterfly's own
+`valid_out` (`bf_vld`) instead of a hand-rolled valid shift register. The shared
+INTT multiplier (DSP 2 in V1/V3) and the `wr_en` load port already existed in
+`v1.0.0`, so they are not new here; `doc/RELEASE_NOTES_v1.1.0.md` lists the
+correctness hardening that came with the interface fix.
+
+The write *enable* now follows the datapath, but the address and scale-mode
+alignment (`wa0_2`, `wa1_2`, `sc_m2`) and the four-cycle `flush_cnt` drain still
+assume the current two-cycle butterfly latency.
+
+Regenerating was not cosmetic. At the same 50 MHz target the LUT count against
+`v1.0.0` moves by -1323 (V1), -1243 (V2), +1028 (V3) and -293 (V4), for edits that
+should not have touched area at all - the same build-to-build variance the memory
+knob shows below. Timing moved in both directions (V1 +7.7 MHz, V3 -3.3 MHz), so
+`v1.0.0` and `v1.1.0` are different design points rather than a correction of one
+another.
 
 Readings:
 
@@ -130,7 +139,7 @@ Readings:
   static in every variant; the DSP48s and the half BRAM tile are 2 of 220 and
   0.5 of 140 of the available resources. On a device this idle, swapping them
   for LUTs changes neither supply scale nor leakage.
-- **The vectorless estimate is 20-29% high.** 0.241-0.263 W vs 0.198-0.204 W
+- **The vectorless estimate is 21-29% high.** 0.241-0.263 W vs 0.198-0.204 W
   SAIF. It assumes generic toggle rates and no activity shape, which for a
   27%-utilized fabric over-reports dynamic power. It is still useful as a
   pre-routing sanity check and is reported here because it is what the tool
@@ -143,7 +152,7 @@ Readings:
   from block RAM adds 1320 LUTs in V1 -> V3 and 244 in V2 -> V4, and the Fmax
   response is +3.7 MHz in one pair and -1.8 MHz in the other. The same effect
   shows up in the multiplier pair: V3 and V4 differ only in `USE_DSP`, and the
-  DSP build is 785 LUTs *larger* (13,578 -> 14,363, a -785 LUT delta for adding
+  DSP build is 785 LUTs *larger* (13,578 -> 14,363, a +785 LUT delta for adding
   a DSP48 and removing LUT multiplier logic). The only block that can produce
   that is the read-only ROM, which without the BRAM hint is constant-folded into
   logic whose cost depends on the surrounding netlist (`util.rpt` reports
@@ -267,11 +276,12 @@ Threats to validity:
 - **The readout port has no timing guarantee.** It is combinatorial from
   `rd_addr` to `rd_data` and unconstrained, measured at 29.3 ns on the slow
   corner (`doc/readout_path.rpt`). This is why SDF-annotated gate-level runs
-  capture 9-67/256 wrong values: the testbench samples it 25 ns after changing
+  capture 9-67/256 wrong values (that count is from an earlier build and has not
+  been re-run): the testbench samples it 25 ns after changing
   the address, inside the path delay. It is a real property of the port, not
   simulator noise, and it is why power activity comes from the unannotated run
   (which passes 256/256). The clocked datapath itself closes at 50 MHz with
-  2.86-5.57 ns of slack.
+  4.42-5.52 ns of slack.
 
 ## Reproduce
 

@@ -24,9 +24,11 @@ You will also see how a vector gets in: through `wr_en`, not baked into the RAM.
 
 Why 128 butterflies per layer: each layer processes all 256 coefficients in 128
 pairs, regardless of `len`. `len` changes which pairs are grouped, not how many
-there are. Why 4 drain cycles: the butterfly has 2 cycles of latency, and the
-RAM writeback is 2 more register stages behind `bf_valid`, so the FSM waits
-`flush_cnt == 3` before starting the next layer.
+there are. Why 4 drain cycles: the butterfly's results and the parallel two-deep
+address/scale-mode registers land 2 cycles after issue, and `flush_cnt == 3`
+(4 cycles) leaves 2 cycles of margin before the next layer starts. That margin is
+part of the fixed two-cycle assumption in `ntt_top.v`, not something the FSM
+derives from the butterfly.
 
 ## Prediction
 

@@ -43,8 +43,10 @@ The original write-up's figures are kept alongside:
 - `fqmul` is 2-stage: product register, then shift-add Barrett reduction.
 - `mode_ct` is sampled at `start` and latched into `mode_r` for the whole run,
   so a mid-transform change cannot flip the layer schedule or the zeta
-  direction. The RAM writeback is triggered by the butterfly's own
-  `valid_out`, so the pipeline depth is not restated in the FSM.
+  direction. The RAM write enable is driven by the butterfly's own `valid_out`
+  (`bf_vld`), so it moves with the datapath; the `wa0_2`/`wa1_2`/`sc_m2` address
+  and scale-mode alignment and the four-cycle `flush_cnt` drain still assume the
+  current two-cycle butterfly latency.
 - One butterfly is issued per cycle; the 2-stage latency is absorbed by the
   writeback pipeline. Forward NTT = 925 cycles = 896 butterfly issues
   (7 layers x 128) + 7 x 4 drain cycles + 1.
@@ -75,8 +77,9 @@ Three consequences, all of them load-bearing:
 
 - A gate-level testbench must wait longer than the measured 29.3 ns path
   between changing `rd_addr` and sampling `rd_data`. `tb/tb_ntt_top.v` waits 25 ns in netlist
-  mode, which is why SDF-annotated runs capture the previous address's value
-  on 9-67 of 256 outputs. The unannotated run passes 256/256 and is what
+  mode, which is why SDF-annotated runs captured the previous address's value
+  on 9-67 of 256 outputs (an earlier build's measurement; not re-run since).
+  The unannotated run passes 256/256 and is what
   supplies the power activity.
 - On a board, this port cannot be sampled at 50 MHz. It needs a register and a
   read-request/valid handshake, or a readout clock well below 30 MHz. That is

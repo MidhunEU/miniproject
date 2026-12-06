@@ -18,8 +18,10 @@ shipped Verilog can no longer drift apart.
   mid-layer and overwrite live coefficients. The port now requires `st == S_IDLE`.
 - **Writeback follows the butterfly's own valid.** The RAM write was triggered by a
   hardcoded two-deep shift register (`wv1`/`wv2`) rather than the butterfly's `valid_out`.
-  The pipeline depth is no longer duplicated in the top level: `bf_vld` drives the write, so
-  adding a stage to `fqmul` or the butterfly moves the writeback with it.
+  `bf_vld` now drives the write, so the write enable moves with the datapath instead of being
+  counted separately. The `wa0_2`/`wa1_2`/`sc_m2` address and scale-mode alignment and the
+  four-cycle `flush_cnt` drain still assume the current two-cycle butterfly latency;
+  `butterfly.v`'s own `valid_out` is itself a fixed two-stage `v_d2`.
 - **13-bit butterfly sum** (`rtl/butterfly.v`). `a + b` is computed in an explicit 13-bit
   wire (3328 + 3328 = 6656 does not fit in 12 bits) before the conditional subtract.
 - **`Q = 3329` guard** (`rtl/barrett.v`). The shift decomposition, `mu` and all bit widths
@@ -53,10 +55,10 @@ documentation says it does.
 
 | Variant | LUT | FF | DSP | BRAM | WNS (ns) | Fmax (MHz) | T (us) | P (SAIF, W) | E (uJ) |
 |---|---|---|---|---|---|---|---|---|---|
-| V1 Barrett + DSP | 13043 | 3397 | 2 | 0.5 | 4.852 | 66.0 | 14.012 | 0.198 | 2.7744 |
-| V2 Barrett + LUT | 13334 | 3430 | 0 | 0.5 | 4.690 | 65.3 | 14.162 | 0.200 | 2.8323 |
-| V3 Shift-add + DSP | 14363 | 3427 | 2 | 0.0 | 4.421 | 64.2 | 14.411 | 0.204 | 2.9398 |
-| V4 Shift-add + LUT | 13578 | 3452 | 0 | 0.0 | 5.516 | 69.0 | 13.398 | 0.201 | 2.6929 |
+| V1 Barrett + DSP + BRAM | 13043 | 3397 | 2 | 0.5 | 4.852 | 66.0 | 14.012 | 0.198 | 2.7744 |
+| V2 Barrett + LUT mult + BRAM | 13334 | 3430 | 0 | 0.5 | 4.690 | 65.3 | 14.162 | 0.200 | 2.8323 |
+| V3 Barrett + DSP + LUT ROM | 14363 | 3427 | 2 | 0.0 | 4.421 | 64.2 | 14.411 | 0.204 | 2.9398 |
+| V4 Barrett + LUT mult + LUT ROM | 13578 | 3452 | 0 | 0.0 | 5.516 | 69.0 | 13.398 | 0.201 | 2.6929 |
 
 The divider-based baseline in `synth/reducer_baseline/` was rebuilt from the same RTL
 revision, and its `PROVENANCE.txt` hash now covers the fixed sources, so the two flows are
