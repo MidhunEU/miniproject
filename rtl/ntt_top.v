@@ -56,10 +56,11 @@ module ntt_top #(parameter Q = 3329,
         .a(bf_a), .b(bf_b), .z(bf_z), .a2(bf_a2), .b2(bf_b2), .valid_out(bf_vld)
     );
 
-    // --- delayed writeback for butterfly: the addresses/mode follow bf_valid down
-    // the same 2 registers the butterfly uses, and bf_vld (its own valid_out)
-    // triggers the RAM write. Nothing hardcodes the pipeline depth: if fqmul or
-    // the butterfly gains a stage, the writeback moves with them.
+    // --- delayed writeback for butterfly: the write enable is bf_vld (the
+    // butterfly's own valid_out), but the addresses and the scale-mode flag still
+    // ride two fixed registers below, and the FSM drain is a fixed flush_cnt==3.
+    // If the butterfly gains a stage, bf_vld moves and these do not: keep them in
+    // step (the latency is 2 cycles, as butterfly.v's v_d1/v_d2 assume).
     reg [7:0] wa0_1, wa0_2, wa1_1, wa1_2;
     reg sc_m1, sc_m2;
 
@@ -164,7 +165,9 @@ module ntt_top #(parameter Q = 3329,
                 if (flush_cnt==3) st<=S_DONE;
             end
             S_DONE: begin bf_valid<=0; sc_mode<=0; trig<=0; done<=1; st<=S_IDLE; end
-            default: st<=S_IDLE;   // st is 3 bits for 6 states: never hang on an illegal one
+            default: begin          // st is 3 bits for 6 states: never hang on an illegal one
+                st<=S_IDLE; trig<=0; done<=0; bf_valid<=0; sc_mode<=0;
+            end
             endcase
         end
     end
