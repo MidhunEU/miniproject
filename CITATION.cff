@@ -6,8 +6,8 @@ abstract: >-
   (q = 3329) on xc7z020clg400-1, with four implementation variants (DSP vs LUT
   multiplier, BRAM vs LUT-logic zeta ROM), a vectorless and SAIF-annotated
   power comparison, and a reproducible Vivado 2026.1 flow.
-version: "1.0.0"
-date-released: "2026-12-01"
+version: "1.1.1"
+date-released: "2026-12-06"
 license: MIT
 type: software
 authors:
